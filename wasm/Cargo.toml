@@ -14,7 +14,7 @@ bvh-trace-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", re
 collision-lab = { path = ".." }
 geometry-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "38dd3f942f3684e183fd5f82d288b127d6dfc624" }
 octree-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "38dd3f942f3684e183fd5f82d288b127d6dfc624" }
-physics-engine = { git = "https://github.com/moritzbrantner/physics-engine", rev = "cda9d1df803eee28fca39088b0fa23753fab7233" }
+physics-engine = { git = "https://github.com/moritzbrantner/physics-engine", rev = "4b116b401a70ec1b62a9523b285ad7b964ae4cc9" }
 serde_json = "1"
 spatial-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "38dd3f942f3684e183fd5f82d288b127d6dfc624" }
 wasm-bindgen = "0.2"
