@@ -6,11 +6,11 @@ license = "MIT"
 rust-version = "1.86"
 
 [dependencies]
-bvh-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "41a91aec07d1cbadea8dad59f4ec1f5cdfd3494f" }
-bvh-trace-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "41a91aec07d1cbadea8dad59f4ec1f5cdfd3494f" }
-octree-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "41a91aec07d1cbadea8dad59f4ec1f5cdfd3494f" }
+bvh-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "f37fffce97b987291d3fa7eaa5db5291b6da5dd8" }
+bvh-trace-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "f37fffce97b987291d3fa7eaa5db5291b6da5dd8" }
+octree-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "f37fffce97b987291d3fa7eaa5db5291b6da5dd8" }
 rapier3d = "=0.36.1"
-spatial-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "41a91aec07d1cbadea8dad59f4ec1f5cdfd3494f" }
+spatial-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "f37fffce97b987291d3fa7eaa5db5291b6da5dd8" }
 
 [[bench]]
 name = "rapier_scenarios"
