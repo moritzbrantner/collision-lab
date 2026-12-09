@@ -46,8 +46,21 @@ jobs:
           rustup default stable
           rustup target add wasm32-unknown-unknown
 
+      - name: Identify Rust toolchain for profiler cache
+        id: profiler-toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "digest=$(rustc -vV | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Restore exact runtime-profiler install root
+        uses: moritzbrantner/reusable-workflows/.github/actions/prepare-ci-tool-caches@48ad5f0c0884dde96c65dea269c487c85fc04bda # main
+        with:
+          cargo_tool_cache_key: runtime-profiler-v1-ubuntu-26.04-${{ env.RUNTIME_PROFILER_REV }}-${{ steps.profiler-toolchain.outputs.digest }}
       - name: Install runtime-profiler
-        run: cargo install --git https://github.com/moritzbrantner/runtime-profiler --rev "$RUNTIME_PROFILER_REV" --locked
+        run: |
+          cargo install --git https://github.com/moritzbrantner/runtime-profiler --rev "$RUNTIME_PROFILER_REV" --locked
+          test -x "$CARGO_INSTALL_ROOT/bin/runtime-profiler"
+          "$CARGO_INSTALL_ROOT/bin/runtime-profiler" --version
 
       - name: Give the base the identical broad-phase workload
         run: |
@@ -151,8 +164,21 @@ jobs:
         with:
           bun-version: latest
 
+      - name: Identify Rust toolchain for profiler cache
+        id: profiler-toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "digest=$(rustc -vV | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Restore exact runtime-profiler install root
+        uses: moritzbrantner/reusable-workflows/.github/actions/prepare-ci-tool-caches@48ad5f0c0884dde96c65dea269c487c85fc04bda # main
+        with:
+          cargo_tool_cache_key: runtime-profiler-v1-ubuntu-26.04-${{ env.RUNTIME_PROFILER_REV }}-${{ steps.profiler-toolchain.outputs.digest }}
       - name: Install runtime-profiler
-        run: cargo install --git https://github.com/moritzbrantner/runtime-profiler --rev "$RUNTIME_PROFILER_REV" --locked
+        run: |
+          cargo install --git https://github.com/moritzbrantner/runtime-profiler --rev "$RUNTIME_PROFILER_REV" --locked
+          test -x "$CARGO_INSTALL_ROOT/bin/runtime-profiler"
+          "$CARGO_INSTALL_ROOT/bin/runtime-profiler" --version
 
       - name: Build browser experiment
         working-directory: candidate/web
@@ -169,6 +195,18 @@ jobs:
           playwright_cli: bunx playwright
           working_directory: candidate/web
 
+      - name: Identify Playwright browser cache
+        id: playwright-cache
+        working-directory: candidate/web
+        shell: bash
+        run: |
+          set -euo pipefail
+          digest="$(bunx --no-install playwright --version | sha256sum | cut -d' ' -f1)"
+          echo "key=ubuntu-26.04-chromium-$digest" >> "$GITHUB_OUTPUT"
+      - name: Restore Playwright Chromium payload
+        uses: moritzbrantner/reusable-workflows/.github/actions/prepare-ci-tool-caches@48ad5f0c0884dde96c65dea269c487c85fc04bda # main
+        with:
+          playwright_cache_key: ${{ steps.playwright-cache.outputs.key }}
       - name: Install Chromium
         working-directory: candidate/web
         run: bunx playwright install chromium
