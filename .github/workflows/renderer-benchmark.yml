@@ -38,9 +38,30 @@ jobs:
           bun install --frozen-lockfile
           bun run wasm
           GITHUB_ACTIONS=false bun run build
-          bunx playwright install --with-deps chromium
-          sudo apt-get update
-          sudo apt-get install -y libvulkan1 mesa-vulkan-drivers xvfb xauth
+
+      - name: Install renderer and Chromium system dependencies
+        uses: moritzbrantner/reusable-workflows/.github/actions/install-system-packages@48ad5f0c0884dde96c65dea269c487c85fc04bda # main
+        with:
+          packages: libvulkan1 mesa-vulkan-drivers xvfb xauth
+          playwright_browsers: chromium
+          playwright_cli: bunx playwright
+          working_directory: web
+
+      - name: Identify Playwright browser cache
+        id: playwright-cache
+        working-directory: web
+        shell: bash
+        run: |
+          set -euo pipefail
+          digest="$(bunx --no-install playwright --version | sha256sum | cut -d' ' -f1)"
+          echo "key=ubuntu-26.04-chromium-$digest" >> "$GITHUB_OUTPUT"
+      - name: Restore Playwright Chromium payload
+        uses: moritzbrantner/reusable-workflows/.github/actions/prepare-ci-tool-caches@48ad5f0c0884dde96c65dea269c487c85fc04bda # main
+        with:
+          playwright_cache_key: ${{ steps.playwright-cache.outputs.key }}
+      - name: Install Chromium
+        working-directory: web
+        run: bunx playwright install chromium
 
       - name: Capture bounded software-GPU matrix
         env:
