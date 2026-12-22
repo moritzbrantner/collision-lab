@@ -189,7 +189,7 @@ export function ComputeMode() {
           try {
             enableEveryLayerPair(world);
             const naiveSnapshot = JSON.parse(world.snapshot_json("naive")) as Snapshot;
-            const gridSnapshot = JSON.parse(world.snapshot_json("grid")) as Snapshot;
+            const gridSnapshot = JSON.parse(world.snapshot_json("uniform-grid")) as Snapshot;
             assertRustOracleContract(naiveSnapshot, gridSnapshot);
 
             const oracleBitset = pairBitset(naiveSnapshot);
