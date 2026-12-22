@@ -239,3 +239,49 @@ fn reused_broad_phase_matches_fresh_detection() {
         }
     }
 }
+
+/// Rings the player's cell with barricades, so no zombie outside has a route.
+fn seal_player(world: &mut ZombieArena3dWorld) {
+    let goal = world_to_cell(world.player.position);
+    for x in -2_i32..=2 {
+        for z in -2_i32..=2 {
+            if x.abs().max(z.abs()) == 2 {
+                let id = 10_000 + u32::try_from(world.walls.len()).unwrap();
+                let position = cell_to_world(Cell {
+                    x: goal.x + x,
+                    z: goal.z + z,
+                });
+                let mut barricade = wall(id, position, [0.46, 0.72, 0.46], false);
+                barricade.destructible = true;
+                world.walls.push(barricade);
+            }
+        }
+    }
+    world.invalidate_navigation();
+}
+
+#[test]
+fn zombies_without_a_route_wait_for_the_replan_interval() {
+    let mut world = ZombieArena3dWorld::new_inner(Algorithm::UniformGrid, 42);
+    seal_player(&mut world);
+    let zombies = world.zombies.len() as u64;
+    let replans = world.path_replans_total;
+    let expanded = world.path_expanded_total;
+
+    for _ in 0..PATH_REPLAN_FRAMES {
+        world.frame += 1;
+        world.metrics.path_found = 0;
+        world.step_zombies();
+        assert_eq!(world.metrics.path_found, 0, "the player must be sealed off");
+    }
+
+    assert_eq!(world.path_replans_total - replans, zombies);
+    assert!(
+        world.path_expanded_total - expanded >= zombies,
+        "cells expanded by failed searches count as work"
+    );
+
+    world.frame += 1;
+    world.step_zombies();
+    assert_eq!(world.path_replans_total - replans, 2 * zombies);
+}

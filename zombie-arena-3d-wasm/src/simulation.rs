@@ -165,29 +165,34 @@ impl ZombieArena3dWorld {
             let target = match self.navigation_mode {
                 NavigationMode::Astar => {
                     let zombie = &mut self.zombies[index];
-                    let needs_replan = frame >= zombie.next_replan_frame
-                        || zombie.path_goal != Some(goal)
-                        || zombie.path_cursor >= zombie.path.len();
+                    // An empty path means the last search found no route. Only a new goal
+                    // or topology can change that, and both already force a replan.
+                    let needs_replan =
+                        frame >= zombie.next_replan_frame || zombie.path_goal != Some(goal);
 
                     if needs_replan {
                         self.metrics.path_replans = self.metrics.path_replans.saturating_add(1);
                         self.path_replans_total = self.path_replans_total.saturating_add(1);
 
-                        if let Some(search) = astar(start, goal, blocked, NAV_MIN, NAV_MAX) {
-                            self.metrics.path_found = self.metrics.path_found.saturating_add(1);
-                            self.metrics.path_expanded = self
-                                .metrics
-                                .path_expanded
-                                .saturating_add(u64::from(search.expanded));
-                            self.path_expanded_total = self
-                                .path_expanded_total
-                                .saturating_add(u64::from(search.expanded));
-                            zombie.path = search.path;
-                            zombie.path_cursor = usize::from(zombie.path.len() > 1);
-                        } else {
-                            zombie.path.clear();
-                            zombie.path_cursor = 0;
-                        }
+                        let expanded = match astar(start, goal, blocked, NAV_MIN, NAV_MAX) {
+                            Ok(search) => {
+                                self.metrics.path_found = self.metrics.path_found.saturating_add(1);
+                                zombie.path = search.path;
+                                zombie.path_cursor = usize::from(zombie.path.len() > 1);
+                                search.expanded
+                            }
+                            Err(no_route) => {
+                                zombie.path.clear();
+                                zombie.path_cursor = 0;
+                                no_route.expanded
+                            }
+                        };
+                        self.metrics.path_expanded = self
+                            .metrics
+                            .path_expanded
+                            .saturating_add(u64::from(expanded));
+                        self.path_expanded_total =
+                            self.path_expanded_total.saturating_add(u64::from(expanded));
                         zombie.path_goal = Some(goal);
                         zombie.next_replan_frame = frame.saturating_add(PATH_REPLAN_FRAMES);
                     }
