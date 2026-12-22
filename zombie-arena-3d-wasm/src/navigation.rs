@@ -115,15 +115,21 @@ pub(crate) struct PathSearch {
     pub(crate) expanded: u32,
 }
 
+/// A search that ran out of cells: the goal is sealed off from the start.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct NoRoute {
+    pub(crate) expanded: u32,
+}
+
 pub(crate) fn astar(
     start: Cell,
     goal: Cell,
     blocked: &BTreeSet<Cell>,
     min_cell: i32,
     max_cell: i32,
-) -> Option<PathSearch> {
+) -> Result<PathSearch, NoRoute> {
     if start == goal {
-        return Some(PathSearch {
+        return Ok(PathSearch {
             path: vec![start],
             expanded: 0,
         });
@@ -133,7 +139,7 @@ pub(crate) fn astar(
     // Callers clamp both cells to the grid, so every search state has an index.
     let Some(start_index) = bounds.index(start) else {
         debug_assert!(false, "search start {start:?} must lie inside the grid");
-        return None;
+        return Err(NoRoute { expanded: 0 });
     };
     let blocked = BlockedGrid::new(bounds, blocked);
     let mut open = BinaryHeap::new();
@@ -151,7 +157,7 @@ pub(crate) fn astar(
     while let Some(current) = open.pop() {
         if current.cell == goal {
             let raw_path = reconstruct_path(start, goal, bounds, &came_from);
-            return Some(PathSearch {
+            return Ok(PathSearch {
                 path: smooth_path(&raw_path, &blocked),
                 expanded,
             });
@@ -188,7 +194,7 @@ pub(crate) fn astar(
         }
     }
 
-    None
+    Err(NoRoute { expanded })
 }
 
 fn smooth_path(path: &[Cell], blocked: &impl BlockedCells) -> Vec<Cell> {
@@ -512,7 +518,7 @@ mod tests {
         ]
         .into_iter()
         .collect::<BTreeSet<_>>();
-        assert!(astar(Cell { x: 0, z: 0 }, Cell { x: 2, z: 2 }, &blocked, -3, 3).is_none());
+        assert!(astar(Cell { x: 0, z: 0 }, Cell { x: 2, z: 2 }, &blocked, -3, 3).is_err());
     }
 
     #[test]
