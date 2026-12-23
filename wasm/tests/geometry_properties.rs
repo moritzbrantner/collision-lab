@@ -1,9 +1,9 @@
 //! The geometry shown in the lessons, checked against slower methods that work differently.
 
-use collision_lab_wasm::{
-    capsule_capsule_json, convex_gjk_trace_json, obb2_sat_json, obb3_sat_json, sphere_aabb_json,
-    sphere_capsule_json,
+use collision_lab_wasm::geometry::{
+    capsule_capsule_json, obb2_sat_json, obb3_sat_json, sphere_aabb_json, sphere_capsule_json,
 };
+use collision_lab_wasm::gjk_trace::convex_gjk_trace_json;
 use proptest::prelude::*;
 use proptest::test_runner::RngSeed;
 use serde_json::Value;

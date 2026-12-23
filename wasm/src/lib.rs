@@ -1,7 +1,10 @@
 mod authored_mesh_bvh;
+pub mod geometry;
+pub mod gjk_trace;
 #[path = "physics_engine.rs"]
 mod physics_engine_evidence;
 mod presets;
+mod workloads;
 
 use bvh_kernels::DynamicAabbNodeSnapshot;
 use bvh_trace_kernels::{StaticBvhNodeSnapshot, trace_static_bvh};

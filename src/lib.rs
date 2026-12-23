@@ -12,6 +12,7 @@ use std::{
 };
 
 mod terrain;
+pub mod workloads;
 
 pub use terrain::{
     BlueNoiseSite, BlueNoiseTerrain, BlueNoiseTerrainConfig, BlueNoiseTerrainWorld, TerrainContact,
