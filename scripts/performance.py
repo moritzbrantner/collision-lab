@@ -75,7 +75,7 @@ def write_evidence(operations: list, directory: Path) -> None:
                 },
                 "source": source,
                 "environment": environment,
-                "measurements": {name: counters for name, counters in work.items() if counters},
+                "measurements": {**work, "outcomes": []},
             }
             path = directory / f"{scenario.replace('/', '-')}.json"
             path.write_text(json.dumps(document, indent=2) + "\n")

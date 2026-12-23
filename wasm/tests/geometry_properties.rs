@@ -88,7 +88,11 @@ impl Block {
     fn distance(&self, other: &Self) -> f64 {
         let mut p = self.center;
         for _ in 0..4000 {
-            p = self.nearest(other.nearest(p));
+            let next = self.nearest(other.nearest(p));
+            if next == p {
+                break;
+            }
+            p = next;
         }
         distance(p, other.nearest(p))
     }
@@ -101,6 +105,17 @@ fn flat_block(center: [f32; 2], half: [f32; 2], turn: f32) -> Block {
         half: [f64::from(half[0]), f64::from(half[1]), 0.0],
         axes: [[cos, sin, 0.0], [-sin, cos, 0.0], [0.0, 0.0, 1.0]],
     }
+}
+
+/// Blocks and long rods. Rods often miss each other with a gap that only a pair of edges shows.
+fn half_extents() -> impl Strategy<Value = [f32; 3]> {
+    prop_oneof![
+        1 => [0.1_f32..1.2, 0.1..1.2, 0.1..1.2],
+        3 => ([1.0_f32..2.5, 0.05..0.2, 0.05..0.2], 0..3_usize).prop_map(|(mut half, along)| {
+            half.rotate_right(along);
+            half
+        }),
+    ]
 }
 
 /// Largest gap between two point sets along any normal of a line through two points of one set.
@@ -183,14 +198,33 @@ proptest! {
     }
 
     #[test]
-    fn separating_axes_agree_with_the_distance_between_boxes(
-        centers in [point(1.6), point(1.6)],
-        halves in [[0.1_f32..1.2, 0.1..1.2, 0.1..1.2], [0.1_f32..1.2, 0.1..1.2, 0.1..1.2]],
-        turns in [point(3.2), point(3.2)],
+    fn gjk_agrees_with_every_separating_line(
+        left in prop::collection::vec([-2.0_f64..2.0, -2.0..2.0], 3..10),
+        right in prop::collection::vec([-2.0_f64..2.0, -2.0..2.0], 3..10),
+        offset in [-4.0_f64..4.0, -4.0..4.0],
     ) {
-        let [a, b] = centers;
-        let [ha, hb] = halves;
-        let [ra, rb] = turns;
+        let right: Vec<_> = right.iter().map(|p| [p[0] + offset[0], p[1] + offset[1]]).collect();
+        let gap = hull_gap(&left, &right).max(hull_gap(&right, &left));
+        prop_assume!(gap.abs() > 1.0e-6);
+        let shown = read(convex_gjk_trace_json(
+            &serde_json::to_string(&left).unwrap(),
+            &serde_json::to_string(&right).unwrap(),
+        ));
+        prop_assert_eq!(shown["intersection"].as_bool().unwrap(), gap < 0.0, "gap {}: {}", gap, &shown["status"]);
+        let steps = shown["steps"].as_array().unwrap();
+        prop_assert_eq!(steps.last().unwrap()["terminalStatus"].clone(), shown["status"].clone());
+    }
+}
+
+proptest! {
+    #![proptest_config(seeded(8192))]
+
+    #[test]
+    fn separating_axes_agree_with_the_distance_between_boxes(
+        [a, b] in [point(1.2), point(1.2)],
+        [ha, hb] in [half_extents(), half_extents()],
+        [ra, rb] in [point(3.2), point(3.2)],
+    ) {
         let shown = read(obb3_sat_json(
             a[0], a[1], a[2], ha[0], ha[1], ha[2], ra[0], ra[1], ra[2],
             b[0], b[1], b[2], hb[0], hb[1], hb[2], rb[0], rb[1], rb[2],
@@ -207,23 +241,5 @@ proptest! {
             .distance(&flat_block([b[0], b[1]], [hb[0], hb[1]], rb[2]));
         prop_assume!(!(1.0e-7..1.0e-2).contains(&gap));
         prop_assert_eq!(shown["overlaps"].as_bool().unwrap(), gap < 1.0e-7, "flat gap {}", gap);
-    }
-
-    #[test]
-    fn gjk_agrees_with_every_separating_line(
-        left in prop::collection::vec([-2.0_f64..2.0, -2.0..2.0], 3..10),
-        right in prop::collection::vec([-2.0_f64..2.0, -2.0..2.0], 3..10),
-        offset in [-4.0_f64..4.0, -4.0..4.0],
-    ) {
-        let right: Vec<_> = right.iter().map(|p| [p[0] + offset[0], p[1] + offset[1]]).collect();
-        let gap = hull_gap(&left, &right).max(hull_gap(&right, &left));
-        prop_assume!(gap.abs() > 1.0e-6);
-        let shown = read(convex_gjk_trace_json(
-            &serde_json::to_string(&left).unwrap(),
-            &serde_json::to_string(&right).unwrap(),
-        ));
-        prop_assert_eq!(shown["intersection"].as_bool().unwrap(), gap < 0.0, "gap {}: {}", gap, &shown["status"]);
-        let steps = shown["steps"].as_array().unwrap();
-        prop_assert_eq!(steps.last().unwrap()["terminalStatus"].clone(), shown["status"].clone());
     }
 }

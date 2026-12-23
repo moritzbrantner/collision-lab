@@ -73,7 +73,7 @@ fn ids(pairs: &[Pair]) -> Vec<(u32, u32)> {
 }
 
 proptest! {
-    #![proptest_config(seeded(256))]
+    #![proptest_config(seeded(1024))]
 
     #[test]
     fn every_broad_phase_finds_exactly_the_overlapping_pairs(
@@ -103,7 +103,9 @@ enum Action {
 
 fn actions() -> impl Strategy<Value = Vec<Action>> {
     let action = prop_oneof![
-        4 => (0.0_f32..0.2).prop_map(Action::Step),
+        3 => (0.0_f32..0.2).prop_map(Action::Step),
+        // Steps so short that a missed change only shows after a few of them.
+        3 => (0.0_f32..0.004).prop_map(Action::Step),
         3 => (0..ALGORITHMS.len()).prop_map(Action::Query),
         1 => (0..2_usize, 0..2_usize, any::<bool>()).prop_map(|(a, b, on)| Action::Allow(a, b, on)),
         1 => Just(Action::Invalidate),
@@ -112,7 +114,7 @@ fn actions() -> impl Strategy<Value = Vec<Action>> {
 }
 
 proptest! {
-    #![proptest_config(seeded(128))]
+    #![proptest_config(seeded(512))]
 
     #[test]
     fn a_kept_tree_answers_like_a_fresh_search_after_any_history(
