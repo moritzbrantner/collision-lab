@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import initWasm, { DemoWorld } from "../lib/wasm-pkg/collision_wasm";
 import { LabTable, monoColumn, type LabColumn } from "./lab-table";
+import { ScalingChart } from "./scaling-chart";
 
 type AlgorithmId =
   | "naive"
@@ -61,6 +62,19 @@ const ALGORITHMS: { id: AlgorithmId; label: string; complexity: string; stroke: 
     stroke: "var(--chart-2)",
   },
 ];
+
+const CHART_SERIES = ALGORITHMS.map(({ id, label, complexity, stroke }) => ({
+  id,
+  label: `${label}, ${complexity}`,
+  stroke,
+}));
+
+function testsByAlgorithm(row: AnalysisRow) {
+  return Object.fromEntries(ALGORITHMS.map(({ id }) => [id, row.measurements[id].tests])) as Record<
+    AlgorithmId,
+    number
+  >;
+}
 
 const RESULT_COLUMNS: LabColumn<AnalysisRow>[] = [
   monoColumn("objects", "Objects", (row) => row.objects.toLocaleString(), "primary"),
@@ -176,20 +190,13 @@ export function AnalysisMode() {
           </label>
         </div>
 
-        <div className="mt-6 flex flex-wrap gap-3 text-xs text-muted-foreground">
-          {ALGORITHMS.map((algorithm) => (
-            <span key={algorithm.id} className="inline-flex items-center gap-2">
-              <span
-                className="h-2.5 w-2.5 rounded-full"
-                style={{ backgroundColor: algorithm.stroke }}
-              />
-              {algorithm.label}, {algorithm.complexity}
-            </span>
-          ))}
-        </div>
-
         <div className="mt-6">
-          <ScalingChart rows={rows} />
+          <ScalingChart
+            rows={rows.map((row) => ({ size: row.objects, values: testsByAlgorithm(row) }))}
+            series={CHART_SERIES}
+            unit="Exact AABB tests"
+            size="Objects"
+          />
         </div>
 
         {progress < COUNTS.length && !error && (
@@ -236,107 +243,6 @@ export function AnalysisMode() {
   );
 }
 
-function ScalingChart({ rows }: { rows: AnalysisRow[] }) {
-  const width = 900;
-  const height = 360;
-  const left = 72;
-  const right = 24;
-  const top = 24;
-  const bottom = 52;
-  const plotWidth = width - left - right;
-  const plotHeight = height - top - bottom;
-  const maxTests = Math.max(
-    10,
-    ...rows.flatMap((row) => ALGORITHMS.map((algorithm) => row.measurements[algorithm.id].tests)),
-  );
-  const maxLog = Math.log10(maxTests + 1);
-  const x = (index: number) =>
-    left + (rows.length <= 1 ? plotWidth / 2 : (index / (rows.length - 1)) * plotWidth);
-  const y = (value: number) => top + plotHeight * (1 - Math.log10(value + 1) / maxLog);
-
-  return (
-    <div className="overflow-x-auto">
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        role="img"
-        aria-label="Log-scale AABB tests by object count"
-        className="min-w-[44rem] w-full"
-      >
-        <rect
-          x={left}
-          y={top}
-          width={plotWidth}
-          height={plotHeight}
-          rx="12"
-          fill="var(--background)"
-          stroke="var(--border)"
-        />
-        {[0, 0.25, 0.5, 0.75, 1].map((fraction) => {
-          const value = Math.pow(10, maxLog * fraction) - 1;
-          const lineY = top + plotHeight * (1 - fraction);
-          return (
-            <g key={fraction}>
-              <line x1={left} x2={width - right} y1={lineY} y2={lineY} stroke="var(--border)" />
-              <text
-                x={left - 10}
-                y={lineY + 4}
-                textAnchor="end"
-                fill="var(--muted-foreground)"
-                fontSize="11"
-              >
-                {formatCompact(value)}
-              </text>
-            </g>
-          );
-        })}
-        {rows.map((row, index) => (
-          <text
-            key={row.objects}
-            x={x(index)}
-            y={height - 20}
-            textAnchor="middle"
-            fill="var(--muted-foreground)"
-            fontSize="12"
-          >
-            {row.objects}
-          </text>
-        ))}
-        <text
-          x={16}
-          y={height / 2}
-          transform={`rotate(-90 16 ${height / 2})`}
-          textAnchor="middle"
-          fill="var(--muted-foreground)"
-          fontSize="12"
-        >
-          exact AABB tests, log scale
-        </text>
-        {ALGORITHMS.map((algorithm) => {
-          const points = rows
-            .map((row, index) => `${x(index)},${y(row.measurements[algorithm.id].tests)}`)
-            .join(" ");
-          return (
-            <g key={algorithm.id}>
-              {rows.length > 1 && (
-                <polyline points={points} fill="none" stroke={algorithm.stroke} strokeWidth="2.5" />
-              )}
-              {rows.map((row, index) => (
-                <circle
-                  key={row.objects}
-                  cx={x(index)}
-                  cy={y(row.measurements[algorithm.id].tests)}
-                  r="4"
-                  fill={algorithm.stroke}
-                />
-              ))}
-            </g>
-          );
-        })}
-      </svg>
-    </div>
-  );
-}
-
 function AnalysisNote({ title, copy }: { title: string; copy: string }) {
   return (
     <div className="rounded-md border border-border bg-muted/30 p-5">
@@ -344,10 +250,4 @@ function AnalysisNote({ title, copy }: { title: string; copy: string }) {
       <p className="mt-2 text-sm leading-6 text-muted-foreground">{copy}</p>
     </div>
   );
-}
-
-function formatCompact(value: number) {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}m`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}k`;
-  return Math.round(value).toString();
 }

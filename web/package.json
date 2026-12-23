@@ -7,13 +7,14 @@
     "wasm": "wasm-pack build ../wasm --target web --out-dir ../web/lib/wasm-pkg --out-name collision_wasm --release && wasm-pack build ../wgpu-wasm --target web --out-dir ../web/lib/wgpu-wasm-pkg --out-name collision_wgpu_wasm --release && wasm-pack build ../zombie-arena-wasm --target web --out-dir ../web/lib/zombie-arena-wasm-pkg --out-name zombie_arena_wasm --release && wasm-pack build ../zombie-arena-3d-wasm --target web --out-dir ../web/lib/zombie-arena-3d-wasm-pkg --out-name zombie_arena_3d_wasm --release && wasm-pack build ../zombie-arena-character-wasm --target web --out-dir ../web/lib/zombie-arena-character-wasm-pkg --out-name zombie_arena_character_wasm --release",
     "build": "next build",
     "typecheck": "next typegen && tsc --noEmit && tsc -p tsconfig.physics-engine.json",
-    "lint": "oxlint app components lib e2e scripts",
+    "lint": "oxlint app components lib e2e scripts test",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
+    "test:unit": "bun test test/unit",
     "test:e2e": "playwright test",
     "test:physics-engine": "bun test app/explain/physics-engine-integration/physics-engine-capabilities.test.mjs",
     "profile:renderer": "bun scripts/profile-renderer.mjs",
-    "check": "bun run format:check && bun run lint && bun run typecheck && bun run test:physics-engine && bun run build",
+    "check": "bun run format:check && bun run lint && bun run typecheck && bun run test:unit && bun run test:physics-engine && bun run build",
     "preview": "bun scripts/preview.ts"
   },
   "dependencies": {
@@ -37,6 +38,7 @@
     "oxlint": "1.98.0",
     "tailwindcss": "4.3.5",
     "typescript": "7.1.2",
-    "wasm-pack": "0.15.2"
+    "wasm-pack": "0.15.2",
+    "xstate": "5.33.5"
   }
 }
