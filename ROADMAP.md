@@ -207,9 +207,9 @@ Possible later topics: mass/inverse mass, impulses, restitution, friction, const
 
 - Preserve deterministic seeds/configuration in reports.
 - Maintain simple/reference oracles for differential testing.
-- Add property tests for geometry invariants.
+- ✅ Property tests on seeded random input for the broad phases, the kept tree, the terrain and the lesson geometry.
 - Add adversarial and worst-case workloads.
-- Separate operation counters from wall-clock timing.
+- ✅ Separate operation counters from wall-clock timing; CI compares the counters exactly with committed results and `/costs/` shows them.
 - ✅ Benchmark native Rust independently from WASM/browser rendering; the native Rapier comparison now runs the deterministic uniform and clustered scenarios with median wall-clock timing.
 - ✅ Use Rapier as an external reference without delegating Collision Lab implementation authority to it; exact pair-set parity with the naive oracle is regression-tested.
 
