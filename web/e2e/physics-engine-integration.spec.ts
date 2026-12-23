@@ -54,8 +54,8 @@ test("engine capabilities keep dispatch evidence separate from reference accepta
     pairs.locator("tbody tr").filter({ hasText: "capsule-row" }),
   ).toHaveCount(3);
   await expect(
-    ledger.getByRole("link", { name: "161ad06bea" }),
-  ).toHaveAttribute("href", /161ad06bea4c31dec12d79ab5773f273a54cd498/);
+    ledger.getByRole("link", { name: "cda9d1df80" }),
+  ).toHaveAttribute("href", /cda9d1df803eee28fca39088b0fa23753fab7233/);
   const sphereCapsule = pairs
     .getByRole("row")
     .filter({ hasText: "sphere ↔ capsule" });
