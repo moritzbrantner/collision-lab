@@ -4,7 +4,7 @@ use physics_engine::approximate::{
 use serde_json::json;
 use wasm_bindgen::prelude::*;
 
-const PHYSICS_ENGINE_REVISION: &str = "161ad06bea4c31dec12d79ab5773f273a54cd498";
+const PHYSICS_ENGINE_REVISION: &str = "cda9d1df803eee28fca39088b0fa23753fab7233";
 
 /// The engine owns this versioned ledger; the consumer does not reclassify capabilities.
 #[wasm_bindgen]
