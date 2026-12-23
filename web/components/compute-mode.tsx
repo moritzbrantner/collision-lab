@@ -1,5 +1,6 @@
 "use client";
 
+import { ChartLines } from "@moritzbrantner/charts/plain";
 import { NativeSelect } from "@moritzbrantner/ui/components/stable/native-select";
 
 import { useEffect, useMemo, useState } from "react";
@@ -666,157 +667,32 @@ function verificationStatus(values: (boolean | null)[], progress: number, unavai
   return "pending";
 }
 
-function TimingChart({ rows }: { rows: ComputeRow[] }) {
-  const width = 900;
-  const height = 380;
-  const left = 72;
-  const right = 24;
-  const top = 24;
-  const bottom = 52;
-  const plotWidth = width - left - right;
-  const plotHeight = height - top - bottom;
-  const values = rows
-    .flatMap((row) => [
-      row.cpuNaiveMs,
-      row.cpuGridMs,
-      row.gpuNaive?.totalMs ?? 0,
-      row.gpuGrid?.totalMs ?? 0,
-    ])
-    .filter((value) => value > 0);
-  const maxMs = Math.max(1, ...values);
-  const minMs = Math.max(0.001, Math.min(...values, 0.01));
-  const minLog = Math.log10(minMs);
-  const maxLog = Math.max(minLog + 1, Math.log10(maxMs));
-  const x = (index: number) =>
-    left + (rows.length <= 1 ? plotWidth / 2 : (index / (rows.length - 1)) * plotWidth);
-  const y = (value: number) => {
-    const log = Math.log10(Math.max(minMs, value));
-    return top + plotHeight * (1 - (log - minLog) / (maxLog - minLog));
-  };
-  const series = [
-    {
-      key: "cpu-naive",
-      label: "CPU/WASM naive",
-      stroke: "var(--muted-foreground)",
-      value: (row: ComputeRow) => row.cpuNaiveMs,
-    },
-    {
-      key: "gpu-naive",
-      label: "WebGPU naive",
-      stroke: "var(--chart-4)",
-      value: (row: ComputeRow) => row.gpuNaive?.totalMs ?? null,
-    },
-    {
-      key: "cpu-grid",
-      label: "CPU/WASM grid",
-      stroke: "var(--chart-5)",
-      value: (row: ComputeRow) => row.cpuGridMs,
-    },
-    {
-      key: "gpu-grid",
-      label: "WebGPU grid",
-      stroke: "var(--chart-3)",
-      value: (row: ComputeRow) => row.gpuGrid?.totalMs ?? null,
-    },
-  ] as const;
+const TIMING_SERIES: { id: string; label: string; ms(row: ComputeRow): number | undefined }[] = [
+  { id: "cpu-naive", label: "CPU/WASM naive", ms: (row) => row.cpuNaiveMs },
+  { id: "gpu-naive", label: "WebGPU naive", ms: (row) => row.gpuNaive?.totalMs },
+  { id: "cpu-grid", label: "CPU/WASM grid", ms: (row) => row.cpuGridMs },
+  { id: "gpu-grid", label: "WebGPU grid", ms: (row) => row.gpuGrid?.totalMs },
+];
 
+function TimingChart({ rows }: { rows: ComputeRow[] }) {
   return (
-    <div>
-      <div className="mb-4 flex flex-wrap gap-4 text-xs text-muted-foreground">
-        {series.map((entry) => (
-          <span key={entry.key} className="inline-flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: entry.stroke }} />
-            {entry.label}
-          </span>
-        ))}
-      </div>
-      <div className="overflow-x-auto">
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          role="img"
-          aria-label="CPU and WebGPU naive and uniform-grid timing by object count"
-          className="min-w-[44rem] w-full"
-        >
-          <rect
-            x={left}
-            y={top}
-            width={plotWidth}
-            height={plotHeight}
-            rx="12"
-            fill="var(--background)"
-            stroke="var(--border)"
-          />
-          {[0, 0.25, 0.5, 0.75, 1].map((fraction) => {
-            const value = Math.pow(10, minLog + (maxLog - minLog) * fraction);
-            const lineY = top + plotHeight * (1 - fraction);
-            return (
-              <g key={fraction}>
-                <line x1={left} x2={width - right} y1={lineY} y2={lineY} stroke="var(--border)" />
-                <text
-                  x={left - 10}
-                  y={lineY + 4}
-                  textAnchor="end"
-                  fill="var(--muted-foreground)"
-                  fontSize="11"
-                >
-                  {formatAxisMs(value)}
-                </text>
-              </g>
-            );
-          })}
-          {rows.map((row, index) => (
-            <text
-              key={row.objects}
-              x={x(index)}
-              y={height - 20}
-              textAnchor="middle"
-              fill="var(--muted-foreground)"
-              fontSize="12"
-            >
-              {formatCount(row.objects)}
-            </text>
-          ))}
-          <text
-            x={16}
-            y={height / 2}
-            transform={`rotate(-90 16 ${height / 2})`}
-            textAnchor="middle"
-            fill="var(--muted-foreground)"
-            fontSize="12"
-          >
-            milliseconds, log scale
-          </text>
-          {series.map((entry) => {
-            const points = rows
-              .map((row, index) => {
-                const value = entry.value(row);
-                return value == null ? null : `${x(index)},${y(value)}`;
-              })
-              .filter((point): point is string => point != null)
-              .join(" ");
-            return (
-              <g key={entry.key}>
-                {points.split(" ").filter(Boolean).length > 1 && (
-                  <polyline points={points} fill="none" stroke={entry.stroke} strokeWidth="2.5" />
-                )}
-                {rows.map((row, index) => {
-                  const value = entry.value(row);
-                  return value == null ? null : (
-                    <circle
-                      key={row.objects}
-                      cx={x(index)}
-                      cy={y(value)}
-                      r="4"
-                      fill={entry.stroke}
-                    />
-                  );
-                })}
-              </g>
-            );
-          })}
-        </svg>
-      </div>
-    </div>
+    <ChartLines
+      ariaLabel="CPU and WebGPU naive and uniform-grid timing by object count. The table below has every value."
+      formatValue={formatMs}
+      height={300}
+      series={TIMING_SERIES.map(({ id, label, ms }) => ({
+        id,
+        label,
+        points: rows.flatMap((row) => {
+          const y = ms(row);
+          return y === undefined ? [] : [{ x: row.objects, y }];
+        }),
+      }))}
+      xLabel="Objects"
+      xScale="even"
+      yLabel="Milliseconds"
+      yScale="log"
+    />
   );
 }
 
@@ -873,15 +749,4 @@ function formatMs(value: number) {
   if (value < 0.1) return `${value.toFixed(3)} ms`;
   if (value < 10) return `${value.toFixed(2)} ms`;
   return `${value.toFixed(1)} ms`;
-}
-
-function formatAxisMs(value: number) {
-  if (value < 0.01) return `${(value * 1000).toFixed(1)}µs`;
-  if (value < 1) return `${value.toFixed(2)}ms`;
-  if (value < 10) return `${value.toFixed(1)}ms`;
-  return `${Math.round(value)}ms`;
-}
-
-function formatCount(value: number) {
-  return value >= 1000 ? `${value / 1000}k` : String(value);
 }
