@@ -39,7 +39,10 @@ try {
         ]
       : ["--enable-unsafe-webgpu"],
   });
-  const page = await browser.newPage({ viewport: { width: 1100, height: 760 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({
+    viewport: { width: 1100, height: 760 },
+    deviceScaleFactor: 1,
+  });
   page.on("console", (message) => {
     if (message.type() === "error") {
       process.stderr.write(`[browser] ${message.text()}\n`);
@@ -51,11 +54,9 @@ try {
 
   const url = `${origin}/renderers/?renderer=${renderer}&profile=1&objects=${objects}&frames=${frames}`;
   await page.goto(url, { waitUntil: "networkidle", timeout: 45_000 });
-  await page.waitForFunction(
-    () => window.__collisionRendererProfile?.done === true,
-    undefined,
-    { timeout: 180_000 },
-  );
+  await page.waitForFunction(() => window.__collisionRendererProfile?.done === true, undefined, {
+    timeout: 180_000,
+  });
   const result = await page.evaluate(() => window.__collisionRendererProfile);
   validateResult(result, renderer, objects, frames);
   process.stdout.write(`${JSON.stringify(result)}\n`);
@@ -65,13 +66,23 @@ try {
 }
 
 function validateResult(result, expectedRenderer, expectedObjects, expectedFrames) {
-  if (!result || result.done !== true) throw new Error("browser profile did not produce a completed result");
-  if (result.renderer !== expectedRenderer) throw new Error(`renderer mismatch: ${result.renderer}`);
-  if (typeof result.backend !== "string" || result.backend.length === 0) throw new Error("browser profile did not identify its actual backend");
-  if (result.objects !== expectedObjects) throw new Error(`object-count mismatch: ${result.objects}`);
-  if (result.measuredFrames !== expectedFrames) throw new Error(`frame-count mismatch: ${result.measuredFrames}`);
-  for (const value of [result.rendererInitializationMs, result.navigationToReadyMs, result.loadedResourceBytes]) {
-    if (!Number.isFinite(value) || value < 0) throw new Error("browser profile emitted an invalid initialization/resource metric");
+  if (!result || result.done !== true)
+    throw new Error("browser profile did not produce a completed result");
+  if (result.renderer !== expectedRenderer)
+    throw new Error(`renderer mismatch: ${result.renderer}`);
+  if (typeof result.backend !== "string" || result.backend.length === 0)
+    throw new Error("browser profile did not identify its actual backend");
+  if (result.objects !== expectedObjects)
+    throw new Error(`object-count mismatch: ${result.objects}`);
+  if (result.measuredFrames !== expectedFrames)
+    throw new Error(`frame-count mismatch: ${result.measuredFrames}`);
+  for (const value of [
+    result.rendererInitializationMs,
+    result.navigationToReadyMs,
+    result.loadedResourceBytes,
+  ]) {
+    if (!Number.isFinite(value) || value < 0)
+      throw new Error("browser profile emitted an invalid initialization/resource metric");
   }
   for (const metric of [result.renderCpuMs, result.simulationTransferMs, result.frameIntervalMs]) {
     validateStatistics(metric, "browser timing");
@@ -87,7 +98,8 @@ function validateResult(result, expectedRenderer, expectedObjects, expectedFrame
 
 function validateStatistics(metric, label) {
   for (const value of [metric?.mean, metric?.median, metric?.p95]) {
-    if (!Number.isFinite(value) || value < 0) throw new Error(`${label} emitted an invalid timing metric`);
+    if (!Number.isFinite(value) || value < 0)
+      throw new Error(`${label} emitted an invalid timing metric`);
   }
 }
 
@@ -95,7 +107,8 @@ async function waitForServer(url) {
   const deadline = Date.now() + 15_000;
   let lastError;
   while (Date.now() < deadline) {
-    if (server.exitCode !== null) throw new Error(`static server exited with code ${server.exitCode}`);
+    if (server.exitCode !== null)
+      throw new Error(`static server exited with code ${server.exitCode}`);
     try {
       const response = await fetch(url);
       if (response.ok) return;

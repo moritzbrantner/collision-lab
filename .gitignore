@@ -9,6 +9,9 @@
 /web/out
 /web/lib/wasm-pkg
 /web/lib/zombie-arena-wasm-pkg
+/web/lib/wgpu-wasm-pkg
 /web/lib/zombie-arena-3d-wasm-pkg
+/web/lib/zombie-arena-character-wasm-pkg
+/web/tsconfig.tsbuildinfo
 /web/playwright-report
 /web/test-results

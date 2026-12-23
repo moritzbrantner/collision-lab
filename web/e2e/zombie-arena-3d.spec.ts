@@ -12,8 +12,12 @@ async function frameNumber(page: Page) {
 
 async function expectCaptured(page: Page) {
   const arena = page.getByRole("application", { name: ARENA_NAME });
-  await expect.poll(() => arena.evaluate((element) => document.pointerLockElement === element)).toBe(true);
-  await expect.poll(() => arena.evaluate((element) => document.fullscreenElement === element)).toBe(true);
+  await expect
+    .poll(() => arena.evaluate((element) => document.pointerLockElement === element))
+    .toBe(true);
+  await expect
+    .poll(() => arena.evaluate((element) => document.fullscreenElement === element))
+    .toBe(true);
 }
 
 async function escapeToMenu(page: Page) {
@@ -23,7 +27,7 @@ async function escapeToMenu(page: Page) {
 }
 
 async function startArena(page: Page) {
-  await page.goto("/scenarios/zombie-arena-3d/");
+  await page.goto("scenarios/zombie-arena-3d/");
   const arena = page.getByRole("application", { name: ARENA_NAME });
   await expect(arena).toBeVisible();
   await expect(page.getByRole("heading", { name: "Ready to play" })).toBeVisible();
@@ -75,7 +79,9 @@ test("Zombie Arena captures mouse-look and Escape opens a frozen pause menu", as
 
   const pausedMenu = page.getByRole("heading", { name: "Paused" }).locator("..");
   await pausedMenu.getByRole("button", { name: "Back to explanations" }).click();
-  await expect(page.getByRole("heading", { name: "Third-person shooting with dynamic A* navigation." })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Third-person shooting with dynamic A* navigation" }),
+  ).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
 });
 

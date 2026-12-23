@@ -1,5 +1,9 @@
 "use client";
 
+import { Metric } from "./readouts";
+
+import { Button } from "@moritzbrantner/ui/components/stable/button";
+
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
@@ -194,27 +198,22 @@ export function ZombieArenaCharacterLab() {
 
   if (error) {
     return (
-      <section className="mt-8 rounded-3xl border border-red-900/60 bg-red-950/25 p-6 text-sm text-red-300">
+      <section className="mt-8 rounded-md border edge-destructive fill-destructive p-6 text-sm tone-destructive">
         The 3d-lab humanoid preview could not start: {error}
       </section>
     );
   }
 
   return (
-    <section className="mt-8 overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
-      <div className="border-b border-zinc-800 p-5 sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-600">
-          3d-lab dogfood · procedural humanoid rig
-        </p>
-        <h2 className="mt-2 text-2xl font-semibold text-zinc-100">
-          One renderer-independent model, two game character variants.
-        </h2>
-        <p className="mt-3 max-w-4xl text-sm leading-6 text-zinc-500">
+    <section className="mt-8 overflow-hidden rounded-md border border-border bg-card">
+      <div className="border-b border-border p-5 sm:p-6">
+        <h2 className="text-lg font-semibold">One rig for player and zombie</h2>
+        <p className="mt-3 max-w-4xl text-sm leading-6 text-muted-foreground">
           Player and zombie use the same 11-node articulated humanoid. The cube mesh comes from
-          <code className="mx-1 text-zinc-300">three-d-core</code>, while hierarchy transforms,
+          <code className="mx-1 text-foreground">three-d-core</code>, while hierarchy transforms,
           quaternion interpolation, keyframes, and animation clips are sampled by
-          <code className="mx-1 text-zinc-300">three-d-animation</code> in Rust/WASM. Three.js only
-          turns that model and pose data into visible objects.
+          <code className="mx-1 text-foreground">three-d-animation</code> in Rust/WASM. Three.js
+          only turns that model and pose data into visible objects.
         </p>
       </div>
 
@@ -222,58 +221,52 @@ export function ZombieArenaCharacterLab() {
         <div className="p-4 sm:p-6">
           <div
             ref={mountRef}
-            className="min-h-[28rem] overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950"
+            className="min-h-[28rem] overflow-hidden rounded-md border border-border bg-card"
             aria-label="Player and zombie sharing the same procedural humanoid rig"
           />
           <div className="mt-4 flex flex-wrap gap-2">
             {CLIPS.map(([value, label]) => (
-              <button
+              <Button
+                size="sm"
                 key={value}
-                type="button"
                 onClick={() => setClip(value)}
-                className={`rounded-xl border px-4 py-2 text-sm font-semibold transition ${
-                  clip === value
-                    ? "border-cyan-600/70 bg-cyan-950/35 text-cyan-200"
-                    : "border-zinc-700 text-zinc-300 hover:border-zinc-500"
-                }`}
+                variant={clip === value ? "default" : "outline"}
               >
                 {label}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
 
-        <aside className="border-t border-zinc-800 p-5 lg:border-l lg:border-t-0">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-600">
-            Shared model
-          </p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <Readout label="joints" value={model?.nodes.length ?? "…"} />
-            <Readout label="mesh vertices" value={model?.mesh.vertexCount ?? "…"} />
-            <Readout label="triangles" value={model?.mesh.triangleCount ?? "…"} />
-            <Readout label="clips" value={model?.clips.length ?? "…"} />
+        <aside className="border-t border-border p-5 lg:border-l lg:border-t-0">
+          <p className="text-xs font-semibold text-muted-foreground">Shared model</p>
+          <div className="mt-3 grid grid-cols-2 gap-x-6">
+            <Metric label="joints" value={model?.nodes.length ?? "…"} />
+            <Metric label="mesh vertices" value={model?.mesh.vertexCount ?? "…"} />
+            <Metric label="triangles" value={model?.mesh.triangleCount ?? "…"} />
+            <Metric label="clips" value={model?.clips.length ?? "…"} />
           </div>
 
-          <div className="mt-5 rounded-2xl border border-zinc-800 bg-zinc-900/35 p-4 text-xs leading-5 text-zinc-500">
-            <p className="font-semibold text-zinc-300">Current clip: {clip}</p>
+          <div className="mt-5 rounded-md border border-border bg-muted/40 p-4 text-xs leading-5 text-muted-foreground">
+            <p className="font-semibold text-foreground">Current clip: {clip}</p>
             <p className="mt-2">
               Idle, walk, and attack loop. Death is a one-shot clip that clamps at its final pose.
               Both characters receive the exact same Rust-sampled local joint transforms.
             </p>
           </div>
 
-          <div className="mt-5 space-y-2 text-xs text-zinc-600">
+          <div className="mt-5 space-y-2 text-xs text-muted-foreground">
             <div className="flex justify-between gap-3">
               <span>geometry owner</span>
-              <code className="text-zinc-300">three-d-core</code>
+              <code className="text-foreground">three-d-core</code>
             </div>
             <div className="flex justify-between gap-3">
               <span>animation owner</span>
-              <code className="text-zinc-300">three-d-animation</code>
+              <code className="text-foreground">three-d-animation</code>
             </div>
             <div className="flex justify-between gap-3">
               <span>renderer</span>
-              <code className="text-zinc-300">Three.js</code>
+              <code className="text-foreground">Three.js</code>
             </div>
           </div>
         </aside>
@@ -322,15 +315,4 @@ function applyPose(character: CharacterRuntime, pose: PoseSnapshot) {
 function disposeCharacter(character: CharacterRuntime) {
   character.geometry.dispose();
   character.material.dispose();
-}
-
-function Readout({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900/35 p-3">
-      <div className="text-[10px] font-semibold uppercase tracking-[0.13em] text-zinc-600">
-        {label}
-      </div>
-      <div className="mt-1 font-mono text-sm text-zinc-200">{value}</div>
-    </div>
-  );
 }

@@ -1,102 +1,60 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { LabPage } from "../../components/lab-page";
 
 export const metadata: Metadata = {
   title: "Scenarios",
-  description:
-    "Playable deterministic workloads that combine Collision Lab algorithms into small complete systems.",
+  description: "Three small games that need collision detection all the time.",
 };
+
+const scenarios: { path: string; title: string; text: string; preview: ReactNode }[] = [
+  {
+    path: "/scenarios/zombie-arena/",
+    title: "Zombie Arena",
+    text: "Seen from above. Shoot, build walls and watch which boxes each algorithm tests.",
+    preview: <ArenaPreview />,
+  },
+  {
+    path: "/scenarios/zombie-arena-3d/",
+    title: "Zombie Arena 3D",
+    text: "Jump through a 3D arena while the zombies search a path around your walls.",
+    preview: <Arena3dPreview />,
+  },
+  {
+    path: "/scenarios/blue-noise-terrain/",
+    title: "Blue-noise terrain",
+    text: "Walk on uneven ground and see the triangle and the normal under your feet.",
+    preview: <TerrainPreview />,
+  },
+];
 
 export default function ScenariosPage() {
   return (
-    <main className="mx-auto max-w-6xl px-6 py-12 sm:py-16">
-      <Link href="/" className="text-sm text-zinc-500 transition hover:text-zinc-200">
-        ← Collision Lab
-      </Link>
-
-      <div className="mt-10 max-w-4xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-500">
-          Playable scenarios
-        </p>
-        <h1 className="mt-3 text-4xl font-semibold tracking-tight text-zinc-50 sm:text-6xl">
-          Put the algorithms under a real workload.
-        </h1>
-        <p className="mt-5 max-w-3xl text-lg leading-8 text-zinc-400">
-          These are deliberately small games and simulations, not a new game engine. Each scenario combines several collision questions into one deterministic workload and keeps the underlying algorithm choices inspectable.
-        </p>
-      </div>
-
-      <section className="mt-12 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        <Link
-          href="/scenarios/zombie-arena/"
-          className="group overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900/35 transition hover:border-zinc-600"
-        >
-          <div className="relative h-52 overflow-hidden border-b border-zinc-800 bg-zinc-950">
-            <ArenaPreview />
-          </div>
-          <div className="p-6 sm:p-7">
-            <div className="flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-zinc-600">
-              <span>Top-down 2D</span>
-              <span>·</span>
-              <span>Broad phase + CCD</span>
-            </div>
-            <h2 className="mt-3 text-2xl font-semibold text-zinc-100">Zombie Arena</h2>
-            <p className="mt-3 leading-7 text-zinc-500">
-              Move, shoot, build grid-snapped barricades, and survive deterministic zombie waves while switching the active broad-phase implementation and visualizing exact overlaps and projectile sweeps.
-            </p>
-            <span className="mt-5 inline-flex text-sm font-semibold text-zinc-200 transition group-hover:text-white">
-              Play the scenario →
-            </span>
-          </div>
-        </Link>
-
-        <Link
-          href="/scenarios/zombie-arena-3d/"
-          className="group overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900/35 transition hover:border-zinc-600"
-        >
-          <div className="relative h-52 overflow-hidden border-b border-zinc-800 bg-zinc-950">
-            <Arena3dPreview />
-          </div>
-          <div className="p-6 sm:p-7">
-            <div className="flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-zinc-600">
-              <span>Third-person 3D</span>
-              <span>·</span>
-              <span>A* + vertical physics</span>
-            </div>
-            <h2 className="mt-3 text-2xl font-semibold text-zinc-100">Zombie Arena 3D</h2>
-            <p className="mt-3 leading-7 text-zinc-500">
-              Jump through a real 3D obstacle field while zombies use deterministic A* paths, bullets use 3D continuous collision detection, and the collision broad phase remains swappable.
-            </p>
-            <span className="mt-5 inline-flex text-sm font-semibold text-zinc-200 transition group-hover:text-white">
-              Play the 3D scenario →
-            </span>
-          </div>
-        </Link>
-
-        <Link
-          href="/scenarios/blue-noise-terrain/"
-          className="group overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900/35 transition hover:border-zinc-600 md:col-span-2 xl:col-span-1"
-        >
-          <div className="relative h-52 overflow-hidden border-b border-zinc-800 bg-zinc-950">
-            <TerrainPreview />
-          </div>
-          <div className="p-6 sm:p-7">
-            <div className="flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-zinc-600">
-              <span>Triangle mesh</span>
-              <span>·</span>
-              <span>Blue-noise generation</span>
-            </div>
-            <h2 className="mt-3 text-2xl font-semibold text-zinc-100">Blue-noise terrain</h2>
-            <p className="mt-3 leading-7 text-zinc-500">
-              Walk and jump across an irregular indexed surface while inspecting the exact support triangle, contact normal, and deterministic generation work.
-            </p>
-            <span className="mt-5 inline-flex text-sm font-semibold text-zinc-200 transition group-hover:text-white">
-              Explore the terrain →
-            </span>
-          </div>
-        </Link>
-      </section>
-    </main>
+    <LabPage
+      title="Collision detection in small games"
+      description="Each game asks several collision questions in every frame and shows the answers."
+    >
+      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {scenarios.map(({ path, title, text, preview }) => (
+          <li key={path}>
+            <Link
+              href={path}
+              className="grid h-full content-start overflow-hidden rounded-md border border-border bg-card outline-none hover:border-primary/60 focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <div className="h-52 overflow-hidden border-b border-border bg-[#09090b]">
+                {preview}
+              </div>
+              <div className="grid gap-1.5 p-4">
+                <h2 className="font-semibold">{title}</h2>
+                <p className="text-sm leading-6 text-muted-foreground">{text}</p>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </LabPage>
   );
 }
 
@@ -111,22 +69,10 @@ function ArenaPreview() {
       <rect width="720" height="300" fill="#09090b" />
       <g stroke="#27272a" strokeWidth="1" opacity="0.8">
         {Array.from({ length: 13 }, (_, index) => (
-          <line
-            key={`v-${index}`}
-            x1={60 + index * 50}
-            x2={60 + index * 50}
-            y1="0"
-            y2="300"
-          />
+          <line key={`v-${index}`} x1={60 + index * 50} x2={60 + index * 50} y1="0" y2="300" />
         ))}
         {Array.from({ length: 6 }, (_, index) => (
-          <line
-            key={`h-${index}`}
-            x1="0"
-            x2="720"
-            y1={25 + index * 50}
-            y2={25 + index * 50}
-          />
+          <line key={`h-${index}`} x1="0" x2="720" y1={25 + index * 50} y2={25 + index * 50} />
         ))}
       </g>
       <g fill="#27272a" stroke="#52525b" strokeWidth="2">
@@ -186,7 +132,13 @@ function TerrainPreview() {
         <circle cx="521" cy="105" r="5" />
         <circle cx="634" cy="135" r="5" />
       </g>
-      <path d="M360 67 L432 122 L360 154 Z" fill="#22d3ee" fillOpacity="0.5" stroke="#67e8f9" strokeWidth="3" />
+      <path
+        d="M360 67 L432 122 L360 154 Z"
+        fill="#22d3ee"
+        fillOpacity="0.5"
+        stroke="#67e8f9"
+        strokeWidth="3"
+      />
       <circle cx="390" cy="67" r="13" fill="#0891b2" stroke="#cffafe" strokeWidth="3" />
     </svg>
   );
@@ -221,13 +173,7 @@ function Arena3dPreview() {
         <path d="M452 226 L494 201 L494 135 L452 161 Z" />
         <path d="M494 201 L540 225 L540 160 L494 135 Z" />
       </g>
-      <g
-        fill="none"
-        stroke="#22d3ee"
-        strokeWidth="3"
-        strokeDasharray="8 6"
-        opacity="0.85"
-      >
+      <g fill="none" stroke="#22d3ee" strokeWidth="3" strokeDasharray="8 6" opacity="0.85">
         <path d="M150 235 L235 250 L330 215 L393 185" />
         <path d="M590 228 L525 250 L438 238 L393 185" />
       </g>

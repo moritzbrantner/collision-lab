@@ -1,11 +1,9 @@
 import { expect, test } from "@playwright/test";
 
 test("closest-point primitive lesson switches Rust-backed relations", async ({ page }) => {
-  await page.goto("/explain/");
+  await page.goto("explain/");
 
-  const lesson = page.locator("section").filter({
-    hasText: "Capsules reduce curved collision to a segment-distance problem.",
-  });
+  const lesson = page.locator("#capsules");
 
   await expect(lesson.getByText("Closest distance")).toBeVisible();
   await expect(lesson.getByText("Signed separation")).toBeVisible();

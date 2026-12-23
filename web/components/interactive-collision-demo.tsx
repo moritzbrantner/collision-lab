@@ -1,5 +1,12 @@
 "use client";
 
+import { CheckControl, Metric, RangeControl } from "./readouts";
+
+import { Slider } from "@moritzbrantner/ui/components/stable/slider";
+
+import { Button } from "@moritzbrantner/ui/components/stable/button";
+import { NativeSelect } from "@moritzbrantner/ui/components/stable/native-select";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -304,9 +311,7 @@ export function InteractiveCollisionDemo({
       const world = worldRef.current;
       if (!world) return;
       try {
-        setSnapshot(
-          JSON.parse(world.step_json(algorithm, FIXED_TIMESTEP_SECONDS)) as DemoSnapshot,
-        );
+        setSnapshot(JSON.parse(world.step_json(algorithm, FIXED_TIMESTEP_SECONDS)) as DemoSnapshot);
         setError(null);
       } catch (reason) {
         setIsPlaying(false);
@@ -433,7 +438,6 @@ export function InteractiveCollisionDemo({
       new THREE.BoxGeometry(1, 1, 1),
       new THREE.MeshBasicMaterial({
         wireframe: true,
-        vertexColors: true,
         transparent: true,
         opacity: 0.92,
       }),
@@ -583,11 +587,7 @@ export function InteractiveCollisionDemo({
         (body.min[1] + body.max[1]) * 0.5,
         (body.min[2] + body.max[2]) * 0.5,
       );
-      scale.set(
-        body.max[0] - body.min[0],
-        body.max[1] - body.min[1],
-        body.max[2] - body.min[2],
-      );
+      scale.set(body.max[0] - body.min[0], body.max[1] - body.min[1], body.max[2] - body.min[2]);
       matrix.compose(position, quaternion, scale);
       resources.bodyMesh.setMatrixAt(index, matrix);
 
@@ -644,7 +644,9 @@ export function InteractiveCollisionDemo({
       disposeBoxHelper(resources.helperGroup, resources.traceCellHelper);
       resources.traceCellHelper = null;
     }
-    resources.dynamicTraceHelpers.forEach((helper) => disposeBoxHelper(resources.helperGroup, helper));
+    resources.dynamicTraceHelpers.forEach((helper) =>
+      disposeBoxHelper(resources.helperGroup, helper),
+    );
     resources.dynamicTraceHelpers = [];
 
     if (trace?.kind === "uniform-grid" && currentTraceStep) {
@@ -703,9 +705,7 @@ export function InteractiveCollisionDemo({
     const world = worldRef.current;
     if (!world) return;
     try {
-      setSnapshot(
-        JSON.parse(world.step_json(algorithm, FIXED_TIMESTEP_SECONDS)) as DemoSnapshot,
-      );
+      setSnapshot(JSON.parse(world.step_json(algorithm, FIXED_TIMESTEP_SECONDS)) as DemoSnapshot);
       setError(null);
     } catch (reason) {
       setError(String(reason));
@@ -725,133 +725,208 @@ export function InteractiveCollisionDemo({
   };
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
+    <section className="overflow-hidden rounded-md border border-border bg-card">
       <div className="grid lg:grid-cols-[22rem_1fr]">
-        <div className="border-b border-zinc-800 p-5 lg:border-b-0 lg:border-r">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">
-            Rust → WASM → Three.js
-          </p>
-          <h2 className="mt-2 text-xl font-semibold text-zinc-100">Live collision playground</h2>
-          <p className="mt-2 text-sm leading-6 text-zinc-500">
-            Motion, interaction meaning, layer policy, and broad-phase structure stay independent. Pause a moving scene to inspect the real Rust algorithm state.
+        <div className="p-5 max-lg:order-last lg:border-r lg:border-border">
+          <h2 className="text-lg font-semibold">Moving boxes</h2>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            Rust moves the boxes and finds the overlaps. Pause to see how the algorithm got there.
           </p>
 
-          <label className="mt-6 block text-xs font-semibold text-zinc-400">
+          <label className="mt-6 block text-xs font-semibold text-muted-foreground">
             Algorithm
-            <select
+            <NativeSelect
               value={algorithm}
               onChange={(event) => setAlgorithm(event.target.value as AlgorithmId)}
-              className="mt-2 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200"
+              className="mt-2 w-full"
             >
               {ALGORITHMS.map((item) => (
-                <option key={item.value} value={item.value}>{item.label}</option>
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
 
-          <label className="mt-4 block text-xs font-semibold text-zinc-400">
+          <label className="mt-4 block text-xs font-semibold text-muted-foreground">
             Scene
-            <select
+            <NativeSelect
               value={scenario}
               onChange={(event) => setScenario(event.target.value as "uniform" | "clustered")}
-              className="mt-2 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200"
+              className="mt-2 w-full"
             >
               <option value="uniform">Uniform</option>
               <option value="clustered">Clustered</option>
-            </select>
+            </NativeSelect>
           </label>
 
-          <Control label={`Objects · ${objects}`} min={40} max={600} step={20} value={objects} onChange={setObjects} />
-          <Control label={`Moving · ${Math.round(dynamicFraction * 100)}%`} min={0} max={1} step={0.05} value={dynamicFraction} onChange={setDynamicFraction} />
-          <Control label={`Sensors · ${Math.round(sensorFraction * 100)}%`} min={0} max={1} step={0.05} value={sensorFraction} onChange={setSensorFraction} />
-          <Control label={`Speed · ${speed.toFixed(1)}`} min={0} max={20} step={0.5} value={speed} onChange={setSpeed} />
-          <Control label={`Grid cell · ${cellSize.toFixed(1)}`} min={1} max={12} step={0.5} value={cellSize} onChange={setCellSize} />
-          <Control label={`Fat margin · ${fatMargin.toFixed(1)}`} min={0} max={5} step={0.25} value={fatMargin} onChange={setFatMargin} />
+          <div className="mt-5 grid gap-4">
+            <RangeControl
+              label="Objects"
+              display={`${objects}`}
+              min={40}
+              max={600}
+              step={20}
+              value={objects}
+              onChange={setObjects}
+            />
+            <RangeControl
+              label="Moving"
+              display={`${Math.round(dynamicFraction * 100)}%`}
+              min={0}
+              max={1}
+              step={0.05}
+              value={dynamicFraction}
+              onChange={setDynamicFraction}
+            />
+            <RangeControl
+              label="Sensors"
+              display={`${Math.round(sensorFraction * 100)}%`}
+              min={0}
+              max={1}
+              step={0.05}
+              value={sensorFraction}
+              onChange={setSensorFraction}
+            />
+            <RangeControl
+              label="Speed"
+              display={`${speed.toFixed(1)}`}
+              min={0}
+              max={20}
+              step={0.5}
+              value={speed}
+              onChange={setSpeed}
+            />
+            <RangeControl
+              label="Grid cell"
+              display={`${cellSize.toFixed(1)}`}
+              min={1}
+              max={12}
+              step={0.5}
+              value={cellSize}
+              onChange={setCellSize}
+            />
+            <RangeControl
+              label="Fat margin"
+              display={`${fatMargin.toFixed(1)}`}
+              min={0}
+              max={5}
+              step={0.25}
+              value={fatMargin}
+              onChange={setFatMargin}
+            />
+          </div>
 
           <div className="mt-5 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setIsPlaying((value) => !value)}
-              className="rounded-lg bg-zinc-100 px-3 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-white"
-            >
+            <Button size="sm" onClick={() => setIsPlaying((value) => !value)}>
               {isPlaying ? "Pause" : "Play"}
-            </button>
-            <button
-              type="button"
-              onClick={stepOnce}
-              disabled={isPlaying}
-              className="rounded-lg border border-zinc-700 px-3 py-2 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 disabled:cursor-not-allowed disabled:opacity-40"
-            >
+            </Button>
+            <Button size="sm" variant="outline" onClick={stepOnce} disabled={isPlaying}>
               Simulation step
-            </button>
+            </Button>
           </div>
-          <button
-            type="button"
+          <Button
+            size="sm"
             onClick={() => setSeed((value) => value + 1)}
-            className="mt-2 w-full rounded-lg border border-zinc-700 px-3 py-2 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500"
+            className="mt-2 w-full"
+            variant="outline"
           >
-            Regenerate · seed {seed}
-          </button>
+            Regenerate, seed {seed}
+          </Button>
 
-          <div className="mt-5 rounded-xl border border-zinc-800 bg-zinc-900/35 p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-600">Scene layers</p>
+          <div className="mt-5 rounded-md border border-border bg-muted/40 p-3">
+            <p className="text-xs font-semibold text-muted-foreground">Scene layers</p>
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <LayerToggle label="Bodies" checked={showBodies} onChange={setShowBodies} />
-              <LayerToggle label="Helpers" checked={showHelpers} onChange={setShowHelpers} />
-              <LayerToggle label="Solid links" checked={showSolidLinks} onChange={setShowSolidLinks} />
-              <LayerToggle label="Sensors" checked={showSensorOverlays} onChange={setShowSensorOverlays} />
+              <CheckControl label="Bodies" checked={showBodies} onChange={setShowBodies} />
+              <CheckControl label="Helpers" checked={showHelpers} onChange={setShowHelpers} />
+              <CheckControl
+                label="Solid links"
+                checked={showSolidLinks}
+                onChange={setShowSolidLinks}
+              />
+              <CheckControl
+                label="Sensors"
+                checked={showSensorOverlays}
+                onChange={setShowSensorOverlays}
+              />
             </div>
           </div>
 
-          <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-xs text-zinc-400">
-            <Legend colorClass="bg-zinc-200" label="Static" />
-            <Legend colorClass="bg-cyan-300" label="Dynamic" />
-            <Legend colorClass="bg-rose-400" label="Solid interaction" />
-            <Legend colorClass="bg-fuchsia-300" label="Sensor / sensor interaction" />
-            <Legend colorClass="bg-violet-300" label="Fat AABB / trace active" />
-            <Legend colorClass="bg-yellow-400" label="Trace current" />
+          <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted-foreground">
+            <Legend color="#e4e4e7" label="Static" />
+            <Legend color="#67e8f9" label="Dynamic" />
+            <Legend color="#fb7185" label="Solid interaction" />
+            <Legend color="#f0abfc" label="Sensor or its interaction" />
+            <Legend color="#c4b5fd" label="Fat box or active in the trace" />
+            <Legend color="#facc15" label="Current trace step" />
           </div>
 
-          <InteractionMatrixEditor
-            matrix={snapshot?.interactionMatrix ?? null}
-            spatialOverlaps={snapshot?.stats.spatialOverlaps ?? null}
-            filteredOut={snapshot?.stats.filteredOut ?? null}
-            interactionPairs={snapshot?.stats.interactionPairs ?? null}
-            sensorPairs={snapshot?.stats.sensorPairs ?? null}
-            onToggle={toggleLayerInteraction}
-          />
-
-          <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
-            <Metric label="Frame" value={snapshot?.frame.toLocaleString() ?? "—"} />
-            <Metric label="Interactions" value={snapshot?.pairs.length.toLocaleString() ?? "—"} />
-            <Metric label="Static" value={snapshot?.counts.static.toLocaleString() ?? "—"} />
-            <Metric label="Dynamic" value={snapshot?.counts.dynamic.toLocaleString() ?? "—"} />
-            <Metric label="Solid bodies" value={snapshot?.counts.solid.toLocaleString() ?? "—"} />
-            <Metric label="Sensor bodies" value={snapshot?.counts.sensor.toLocaleString() ?? "—"} />
-            <Metric label="AABB tests" value={snapshot?.stats.aabbTests.toLocaleString() ?? "—"} />
-            <Metric label="Tests avoided" value={snapshot ? `${reduction.toFixed(2)}%` : "—"} />
-          </dl>
-
           {error && (
-            <p className="mt-5 rounded-lg border border-red-900/50 bg-red-950/30 p-3 text-xs leading-5 text-red-300">{error}</p>
+            <p className="mt-5 rounded-lg border edge-destructive fill-destructive p-3 text-xs leading-5 tone-destructive">
+              {error}
+            </p>
           )}
         </div>
 
-        <div className="relative min-h-[42rem]">
-          <div ref={mountRef} className="absolute inset-0" />
-          {!snapshot && !error && (
-            <div className="absolute inset-0 grid place-items-center text-sm text-zinc-500">Loading Rust/WASM…</div>
-          )}
-          {!isPlaying && snapshot && (
-            <TraceInspector trace={trace} stepIndex={traceStepIndex} onStepChange={setTraceStepIndex} />
-          )}
-          {isPlaying && (
-            <div className="pointer-events-none absolute right-3 top-3 rounded-lg border border-zinc-800 bg-zinc-950/85 px-3 py-2 text-xs text-zinc-500 backdrop-blur">
-              Pause the simulation to inspect kernel execution.
+        <div className="min-w-0">
+          <div className="dark relative h-[45dvh] min-h-72 text-foreground lg:h-[min(66dvh,40rem)]">
+            <div ref={mountRef} className="absolute inset-0" />
+            {!snapshot && !error && (
+              <div className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">
+                Loading Rust/WASM…
+              </div>
+            )}
+            {!isPlaying && snapshot && (
+              <TraceInspector
+                trace={trace}
+                stepIndex={traceStepIndex}
+                onStepChange={setTraceStepIndex}
+              />
+            )}
+            {isPlaying && (
+              <div className="pointer-events-none absolute right-3 top-3 rounded-lg border border-border bg-card/95 px-3 py-2 text-xs text-muted-foreground backdrop-blur">
+                Pause to see the steps of the algorithm.
+              </div>
+            )}
+            <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg bg-card/95 px-3 py-2 text-xs text-muted-foreground backdrop-blur">
+              Drag to orbit, scroll to zoom
             </div>
-          )}
-          <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg bg-zinc-950/80 px-3 py-2 text-xs text-zinc-500 backdrop-blur">
-            Drag to orbit · scroll to zoom
+          </div>
+          <div className="grid gap-6 p-5 md:grid-cols-2">
+            <InteractionMatrixEditor
+              matrix={snapshot?.interactionMatrix ?? null}
+              spatialOverlaps={snapshot?.stats.spatialOverlaps ?? null}
+              filteredOut={snapshot?.stats.filteredOut ?? null}
+              interactionPairs={snapshot?.stats.interactionPairs ?? null}
+              sensorPairs={snapshot?.stats.sensorPairs ?? null}
+              onToggle={toggleLayerInteraction}
+            />
+
+            <dl className="grid content-start text-sm">
+              <Metric label="Frame" value={snapshot?.frame.toLocaleString() ?? "none"} />
+              <Metric
+                label="Interactions"
+                value={snapshot?.pairs.length.toLocaleString() ?? "none"}
+              />
+              <Metric label="Static" value={snapshot?.counts.static.toLocaleString() ?? "none"} />
+              <Metric label="Dynamic" value={snapshot?.counts.dynamic.toLocaleString() ?? "none"} />
+              <Metric
+                label="Solid bodies"
+                value={snapshot?.counts.solid.toLocaleString() ?? "none"}
+              />
+              <Metric
+                label="Sensor bodies"
+                value={snapshot?.counts.sensor.toLocaleString() ?? "none"}
+              />
+              <Metric
+                label="AABB tests"
+                value={snapshot?.stats.aabbTests.toLocaleString() ?? "none"}
+              />
+              <Metric
+                label="Tests avoided"
+                value={snapshot ? `${reduction.toFixed(2)}%` : "none"}
+              />
+            </dl>
           </div>
         </div>
       </div>
@@ -874,9 +949,9 @@ function TraceInspector({
   if (trace.kind === "unsupported") {
     return (
       <TraceCard>
-        <p className="font-semibold text-zinc-200">Trace coming next</p>
-        <p className="mt-2 leading-5 text-zinc-500">
-          Static-BVH traversal is the remaining broad-phase trace. The other hierarchical helpers can already be inspected directly.
+        <p className="font-semibold text-foreground">No trace here</p>
+        <p className="mt-2 leading-5 text-muted-foreground">
+          The experiment below shows the static BVH step by step.
         </p>
       </TraceCard>
     );
@@ -893,28 +968,45 @@ function TraceInspector({
   const step = trace.steps[index];
 
   return (
-    <div className="absolute right-3 top-3 z-10 w-[min(24rem,calc(100%-1.5rem))] rounded-2xl border border-zinc-700 bg-zinc-950/95 p-4 text-xs shadow-2xl backdrop-blur">
+    <div className="absolute right-3 top-3 z-10 w-[min(24rem,calc(100%-1.5rem))] rounded-md border border-border bg-card/95 p-4 text-xs shadow-2xl backdrop-blur">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="font-semibold uppercase tracking-[0.16em] text-zinc-500">Kernel execution trace</p>
-          <p className="mt-1 text-sm font-semibold text-zinc-100">
+          <p className="font-semibold text-muted-foreground">Kernel execution trace</p>
+          <p className="mt-1 text-sm font-semibold text-foreground">
             {trace.kind === "uniform-grid" ? "Uniform grid" : "Sweep and prune"}
           </p>
         </div>
-        <span className="font-mono text-zinc-500">{index + 1}/{trace.steps.length}</span>
+        <span className="font-mono text-muted-foreground">
+          {index + 1}/{trace.steps.length}
+        </span>
       </div>
 
-      <input
-        type="range"
+      <Slider
+        thumbAriaLabel="Step"
         min={0}
         max={maxIndex}
-        value={index}
-        onChange={(event) => onStepChange(Number(event.target.value))}
-        className="mt-4 w-full accent-yellow-300"
+        step={1}
+        value={[index]}
+        onValueChange={([next]) => onStepChange(next ?? 0)}
+        className="mt-4 w-full"
       />
       <div className="mt-2 grid grid-cols-2 gap-2">
-        <button type="button" disabled={index === 0} onClick={() => onStepChange(index - 1)} className="rounded-lg border border-zinc-700 px-3 py-2 text-zinc-300 disabled:opacity-30">← Previous</button>
-        <button type="button" disabled={index === maxIndex} onClick={() => onStepChange(index + 1)} className="rounded-lg border border-zinc-700 px-3 py-2 text-zinc-300 disabled:opacity-30">Next →</button>
+        <Button
+          size="sm"
+          disabled={index === 0}
+          onClick={() => onStepChange(index - 1)}
+          variant="outline"
+        >
+          ← Previous
+        </Button>
+        <Button
+          size="sm"
+          disabled={index === maxIndex}
+          onClick={() => onStepChange(index + 1)}
+          variant="outline"
+        >
+          Next →
+        </Button>
       </div>
 
       {trace.kind === "uniform-grid" ? (
@@ -932,26 +1024,28 @@ function OctreeDetails({ trace }: { trace: OctreeTrace }) {
   const maxDepth = trace.nodes.reduce((depth, node) => Math.max(depth, node.depth), 0);
 
   return (
-    <div className="absolute right-3 top-3 z-10 w-[min(25rem,calc(100%-1.5rem))] rounded-2xl border border-zinc-700 bg-zinc-950/95 p-4 text-xs shadow-2xl backdrop-blur">
+    <div className="absolute right-3 top-3 z-10 w-[min(25rem,calc(100%-1.5rem))] rounded-md border border-border bg-card/95 p-4 text-xs shadow-2xl backdrop-blur">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="font-semibold uppercase tracking-[0.16em] text-zinc-500">Hierarchy helper</p>
-          <p className="mt-1 text-sm font-semibold text-zinc-100">Octree</p>
+          <p className="font-semibold text-muted-foreground">Hierarchy helper</p>
+          <p className="mt-1 text-sm font-semibold text-foreground">Octree</p>
         </div>
-        <span className="font-mono text-zinc-500">frame {trace.frame}</span>
+        <span className="font-mono text-muted-foreground">frame {trace.frame}</span>
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <SmallMetric label="Exact tests" value={trace.aabbTests} />
-        <SmallMetric label="Nodes" value={trace.nodes.length} />
-        <SmallMetric label="Leaves" value={trace.leafCount} />
-        <SmallMetric label="Occupied leaves" value={trace.occupiedLeafCount} />
-        <SmallMetric label="Max depth" value={maxDepth} />
-        <SmallMetric label="Root children" value={root?.children.length ?? 0} />
+      <div className="mt-4 grid grid-cols-2 gap-x-6">
+        <Metric label="Exact tests" value={trace.aabbTests} />
+        <Metric label="Nodes" value={trace.nodes.length} />
+        <Metric label="Leaves" value={trace.leafCount} />
+        <Metric label="Occupied leaves" value={trace.occupiedLeafCount} />
+        <Metric label="Max depth" value={maxDepth} />
+        <Metric label="Root children" value={root?.children.length ?? 0} />
       </div>
-      <p className="mt-4 leading-5 text-zinc-500">
-        White is the root cube. Cyan boxes are its eight depth-1 children; deeper subdivisions are muted. A body may belong to multiple leaves when it straddles a subdivision boundary, so candidate pairs are deduplicated before exact tests.
+      <p className="mt-4 leading-5 text-muted-foreground">
+        White is the root cube. Cyan boxes are its eight depth-1 children; deeper subdivisions are
+        muted. A body may belong to multiple leaves when it straddles a subdivision boundary, so
+        candidate pairs are deduplicated before exact tests.
       </p>
-      <TraceMetric label="Depth-1 boxes" value={`${firstLevel.length} visible children`} />
+      <Metric label="Depth-1 boxes" value={`${firstLevel.length} visible children`} />
     </div>
   );
 }
@@ -963,25 +1057,27 @@ function DynamicTreeDetails({ trace }: { trace: DynamicTreeTrace }) {
     .map((update) => update.id);
 
   return (
-    <div className="absolute right-3 top-3 z-10 w-[min(25rem,calc(100%-1.5rem))] rounded-2xl border border-zinc-700 bg-zinc-950/95 p-4 text-xs shadow-2xl backdrop-blur">
+    <div className="absolute right-3 top-3 z-10 w-[min(25rem,calc(100%-1.5rem))] rounded-md border border-border bg-card/95 p-4 text-xs shadow-2xl backdrop-blur">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="font-semibold uppercase tracking-[0.16em] text-zinc-500">Stateful kernel trace</p>
-          <p className="mt-1 text-sm font-semibold text-zinc-100">Dynamic AABB tree</p>
+          <p className="font-semibold text-muted-foreground">Stateful kernel trace</p>
+          <p className="mt-1 text-sm font-semibold text-foreground">Dynamic AABB tree</p>
         </div>
-        <span className="font-mono text-zinc-500">frame {trace.frame}</span>
+        <span className="font-mono text-muted-foreground">frame {trace.frame}</span>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <SmallMetric label="Contained" value={trace.containedCount} />
-        <SmallMetric label="Reinserted" value={trace.reinsertionCount} />
-        <SmallMetric label="Tree height" value={trace.height} />
-        <SmallMetric label="Nodes" value={trace.nodeCount} />
+      <div className="mt-4 grid grid-cols-2 gap-x-6">
+        <Metric label="Contained" value={trace.containedCount} />
+        <Metric label="Reinserted" value={trace.reinsertionCount} />
+        <Metric label="Tree height" value={trace.height} />
+        <Metric label="Nodes" value={trace.nodeCount} />
       </div>
 
-      <div className="mt-3 rounded-lg border border-zinc-800 bg-zinc-900/60 p-3">
-        <div className="text-[10px] uppercase tracking-wide text-zinc-600">Retained-tree parity</div>
-        <div className={`mt-1 font-mono font-semibold ${trace.pairParity ? "text-emerald-300" : "text-red-300"}`}>
+      <div className="mt-3 rounded-lg border border-border bg-muted/40 p-3">
+        <div className="text-xs text-muted-foreground">Retained-tree parity</div>
+        <div
+          className={`mt-1 font-mono font-semibold ${trace.pairParity ? "tone-success" : "tone-destructive"}`}
+        >
           {trace.pairParity ? "exact pair set verified" : "pair mismatch"}
         </div>
       </div>
@@ -989,26 +1085,37 @@ function DynamicTreeDetails({ trace }: { trace: DynamicTreeTrace }) {
       {trace.focus ? (
         <div className="mt-4 space-y-3">
           <div className="flex items-center justify-between gap-3">
-            <TraceMetric label="Focus body" value={String(trace.focus.id)} />
-            <span className={`rounded-full border px-2 py-1 font-semibold ${trace.focus.reinserted ? "border-orange-700/60 bg-orange-950/40 text-orange-300" : "border-emerald-700/60 bg-emerald-950/40 text-emerald-300"}`}>
+            <Metric label="Focus body" value={String(trace.focus.id)} />
+            <span
+              className={`rounded-full border px-2 py-1 font-semibold ${trace.focus.reinserted ? "edge-orange fill-orange tone-orange" : "edge-success fill-success tone-success"}`}
+            >
               {trace.focus.reinserted ? "escaped → reinserted" : "inside fat AABB"}
             </span>
           </div>
-          <TraceMetric label="Fat bound before" value={formatBounds(trace.focus.previousFatBounds)} />
-          <TraceMetric label="Fat bound after" value={formatBounds(trace.focus.currentFatBounds)} />
-          <TraceMetric label="Structural nodes changed" value={`${trace.focus.changedNodes.length} · ${formatIds(trace.focus.changedNodes)}`} />
-          <TraceMetric label="Height" value={`${trace.focus.heightBefore} → ${trace.focus.heightAfter}`} />
-          <p className="leading-5 text-zinc-500">
-            Highlighted boxes are the tree nodes whose snapshots changed during this representative update. Green means the body stayed inside its fat bound; orange means it escaped and was reinserted.
+          <Metric label="Fat bound before" value={formatBounds(trace.focus.previousFatBounds)} />
+          <Metric label="Fat bound after" value={formatBounds(trace.focus.currentFatBounds)} />
+          <Metric
+            label="Structural nodes changed"
+            value={`${trace.focus.changedNodes.length}, ${formatIds(trace.focus.changedNodes)}`}
+          />
+          <Metric
+            label="Height"
+            value={`${trace.focus.heightBefore} → ${trace.focus.heightAfter}`}
+          />
+          <p className="leading-5 text-muted-foreground">
+            Highlighted boxes are the tree nodes whose snapshots changed during this representative
+            update. Green means the body stayed inside its fat bound; orange means it escaped and
+            was reinserted.
           </p>
         </div>
       ) : (
-        <p className="mt-4 leading-5 text-zinc-500">
-          No moving body update has been recorded yet. Advance the simulation one frame to inspect fat-AABB behavior.
+        <p className="mt-4 leading-5 text-muted-foreground">
+          No moving body update has been recorded yet. Advance the simulation one frame to inspect
+          fat-AABB behavior.
         </p>
       )}
 
-      <TraceMetric label="Bodies reinserted this frame" value={formatIds(reinsertionIds)} />
+      <Metric label="Bodies reinserted this frame" value={formatIds(reinsertionIds)} />
     </div>
   );
 }
@@ -1016,12 +1123,12 @@ function DynamicTreeDetails({ trace }: { trace: DynamicTreeTrace }) {
 function GridStepDetails({ step }: { step: GridTraceStep }) {
   return (
     <div className="mt-4 space-y-3">
-      <TraceMetric label="Cell" value={`(${step.cell.join(", ")})`} />
-      <TraceMetric label="Members" value={`${step.members.length} · ${formatIds(step.members)}`} />
-      <div className="grid grid-cols-3 gap-2">
-        <SmallMetric label="Candidates" value={step.candidateCount} />
-        <SmallMetric label="New tests" value={step.testedCount} />
-        <SmallMetric label="Overlaps" value={step.overlapCount} />
+      <Metric label="Cell" value={`(${step.cell.join(", ")})`} />
+      <Metric label="Members" value={`${step.members.length}, ${formatIds(step.members)}`} />
+      <div className="grid gap-0">
+        <Metric label="Candidates" value={step.candidateCount} />
+        <Metric label="New tests" value={step.testedCount} />
+        <Metric label="Overlaps" value={step.overlapCount} />
       </div>
       <PairPreview label="New exact tests" pairs={step.testedPairs} />
       <PairPreview label="Overlaps found here" pairs={step.overlappingPairs} />
@@ -1032,13 +1139,16 @@ function GridStepDetails({ step }: { step: GridTraceStep }) {
 function SweepStepDetails({ step }: { step: SweepTraceStep }) {
   return (
     <div className="mt-4 space-y-3">
-      <div className="grid grid-cols-2 gap-2">
-        <SmallMetric label="Current body" value={step.current} />
-        <SmallMetric label="New tests" value={step.testedCount} />
+      <div className="grid grid-cols-2 gap-x-6">
+        <Metric label="Current body" value={step.current} />
+        <Metric label="New tests" value={step.testedCount} />
       </div>
-      <TraceMetric label="X interval" value={`${step.intervalMin.toFixed(2)} → ${step.intervalMax.toFixed(2)}`} />
-      <TraceMetric label="Expired" value={formatIds(step.expired)} />
-      <TraceMetric label="Active before tests" value={formatIds(step.activeBeforeTests)} />
+      <Metric
+        label="X interval"
+        value={`${step.intervalMin.toFixed(2)} → ${step.intervalMax.toFixed(2)}`}
+      />
+      <Metric label="Expired" value={formatIds(step.expired)} />
+      <Metric label="Active before tests" value={formatIds(step.activeBeforeTests)} />
       <PairPreview label="Pairs tested" pairs={step.testedPairs} />
       <PairPreview label="Overlaps found" pairs={step.overlappingPairs} />
     </div>
@@ -1047,70 +1157,28 @@ function SweepStepDetails({ step }: { step: SweepTraceStep }) {
 
 function TraceCard({ children }: { children: React.ReactNode }) {
   return (
-    <div className="absolute right-3 top-3 z-10 w-[min(22rem,calc(100%-1.5rem))] rounded-2xl border border-zinc-800 bg-zinc-950/95 p-4 text-xs text-zinc-400 shadow-2xl backdrop-blur">
+    <div className="absolute right-3 top-3 z-10 w-[min(22rem,calc(100%-1.5rem))] rounded-md border border-border bg-card/95 p-4 text-xs text-muted-foreground shadow-2xl backdrop-blur">
       {children}
     </div>
   );
 }
 
-function Control({ label, min, max, step, value, onChange }: { label: string; min: number; max: number; step: number; value: number; onChange: (value: number) => void }) {
-  return (
-    <label className="mt-4 block text-xs font-semibold text-zinc-400">
-      {label}
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} className="mt-2 w-full accent-zinc-200" />
-    </label>
-  );
-}
-
-function LayerToggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
-  return (
-    <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-950/60 px-3 py-2 text-xs font-medium text-zinc-300">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        className="h-4 w-4 accent-zinc-100"
-      />
-      {label}
-    </label>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-3">
-      <dt className="text-[11px] uppercase tracking-wide text-zinc-600">{label}</dt>
-      <dd className="mt-1 font-mono text-zinc-200">{value}</dd>
-    </div>
-  );
-}
-
-function SmallMetric({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-2">
-      <div className="text-[10px] uppercase tracking-wide text-zinc-600">{label}</div>
-      <div className="mt-1 font-mono text-zinc-200">{value}</div>
-    </div>
-  );
-}
-
-function TraceMetric({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <div className="text-[10px] uppercase tracking-wide text-zinc-600">{label}</div>
-      <div className="mt-1 break-words font-mono leading-5 text-zinc-300">{value || "—"}</div>
-    </div>
-  );
-}
-
 function PairPreview({ label, pairs }: { label: string; pairs: Pair[] }) {
-  return <TraceMetric label={label} value={pairs.length ? pairs.map(([a, b]) => `${a}↔${b}`).join(" · ") : "—"} />;
+  return (
+    <Metric
+      label={label}
+      value={pairs.length ? pairs.map(([a, b]) => `${a}↔${b}`).join(", ") : "none"}
+    />
+  );
 }
 
-function Legend({ colorClass, label }: { colorClass: string; label: string }) {
+function Legend({ color, label }: { color: string; label: string }) {
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className={`h-2 w-2 rounded-full ${colorClass}`} />
+      <span
+        className="size-2.5 rounded-full border border-foreground/30"
+        style={{ background: color }}
+      />
       {label}
     </span>
   );
@@ -1130,7 +1198,7 @@ function pairKey([a, b]: Pair) {
 }
 
 function formatIds(ids: number[]) {
-  if (ids.length === 0) return "—";
+  if (ids.length === 0) return "none";
   const preview = ids.slice(0, 20).join(", ");
   return ids.length > 20 ? `${preview}, … +${ids.length - 20}` : preview;
 }

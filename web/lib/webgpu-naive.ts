@@ -78,7 +78,10 @@ export async function createWebGpuNaiveRunner(): Promise<WebGpuNaiveRunner> {
   const timestampSupported = adapter.features.has("timestamp-query");
   const requiredFeatures: GPUFeatureName[] = timestampSupported ? ["timestamp-query"] : [];
   const device = await adapter.requestDevice({ requiredFeatures });
-  const module = device.createShaderModule({ label: "collision-lab naive all-pairs", code: SHADER });
+  const module = device.createShaderModule({
+    label: "collision-lab naive all-pairs",
+    code: SHADER,
+  });
   const compilation = await module.getCompilationInfo();
   const errors = compilation.messages.filter(
     (message: GPUCompilationMessage) => message.type === "error",
@@ -105,19 +108,25 @@ export async function createWebGpuNaiveRunner(): Promise<WebGpuNaiveRunner> {
         throw new Error("The current u32 triangular pair index supports 0 to 65,536 objects.");
       }
       if (aabbs.length !== objectCount * 8) {
-        throw new Error(`Expected ${objectCount * 8} packed AABB floats, received ${aabbs.length}.`);
+        throw new Error(
+          `Expected ${objectCount * 8} packed AABB floats, received ${aabbs.length}.`,
+        );
       }
 
       const possiblePairs = (objectCount * (objectCount - 1)) / 2;
       if (possiblePairs > 0xffff_ffff) {
-        throw new Error("The current GPU pair-index encoding supports at most 2^32 - 1 possible pairs.");
+        throw new Error(
+          "The current GPU pair-index encoding supports at most 2^32 - 1 possible pairs.",
+        );
       }
 
       const wordCount = Math.ceil(possiblePairs / 32);
       const outputBytes = Math.max(4, wordCount * Uint32Array.BYTES_PER_ELEMENT);
       const inputBytes = Math.max(32, aabbs.byteLength);
       if (inputBytes > device.limits.maxStorageBufferBindingSize) {
-        throw new Error("The packed AABB input exceeds this device's storage-buffer binding limit.");
+        throw new Error(
+          "The packed AABB input exceeds this device's storage-buffer binding limit.",
+        );
       }
       if (outputBytes > device.limits.maxStorageBufferBindingSize) {
         throw new Error("The pair bitset exceeds this device's storage-buffer binding limit.");
@@ -192,7 +201,9 @@ export async function createWebGpuNaiveRunner(): Promise<WebGpuNaiveRunner> {
         pass.setBindGroup(0, bindGroup);
         const workgroups = Math.ceil(objectCount / WORKGROUP_SIZE);
         if (workgroups > device.limits.maxComputeWorkgroupsPerDimension) {
-          throw new Error("The object count exceeds this device's compute-workgroup dimension limit.");
+          throw new Error(
+            "The object count exceeds this device's compute-workgroup dimension limit.",
+          );
         }
         pass.dispatchWorkgroups(workgroups, workgroups, 1);
         pass.end();

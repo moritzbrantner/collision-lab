@@ -1,5 +1,11 @@
 "use client";
 
+import { CheckControl, Metric } from "./readouts";
+
+import { Slider } from "@moritzbrantner/ui/components/stable/slider";
+
+import { Button } from "@moritzbrantner/ui/components/stable/button";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -116,12 +122,25 @@ export function StaticBvhExperiment() {
 
     const helperGroup = new THREE.Group();
     scene.add(helperGroup);
-    helperGroup.add(boundsHelper({ min: [-WORLD_EXTENT, -WORLD_EXTENT, -WORLD_EXTENT], max: [WORLD_EXTENT, WORLD_EXTENT, WORLD_EXTENT] }, 0x52525b));
+    helperGroup.add(
+      boundsHelper(
+        {
+          min: [-WORLD_EXTENT, -WORLD_EXTENT, -WORLD_EXTENT],
+          max: [WORLD_EXTENT, WORLD_EXTENT, WORLD_EXTENT],
+        },
+        0x52525b,
+      ),
+    );
     scene.add(new THREE.AxesHelper(7));
 
     const bodyMesh = new THREE.InstancedMesh(
       new THREE.BoxGeometry(1, 1, 1),
-      new THREE.MeshBasicMaterial({ color: 0xe4e4e7, wireframe: true, transparent: true, opacity: 0.8 }),
+      new THREE.MeshBasicMaterial({
+        color: 0xe4e4e7,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.8,
+      }),
       snapshot.bodies.length,
     );
     const matrix = new THREE.Matrix4();
@@ -206,10 +225,18 @@ export function StaticBvhExperiment() {
   }, [current, showHierarchy, trace]);
 
   if (error) {
-    return <div className="rounded-2xl border border-red-900/60 bg-red-950/30 p-6 text-sm text-red-300">{error}</div>;
+    return (
+      <div className="rounded-md border edge-destructive fill-destructive p-6 text-sm tone-destructive">
+        {error}
+      </div>
+    );
   }
   if (!snapshot || !trace || !current) {
-    return <div className="grid min-h-[30rem] place-items-center rounded-3xl border border-zinc-800 bg-zinc-950 text-sm text-zinc-500">Loading static BVH experiment…</div>;
+    return (
+      <div className="grid min-h-[30rem] place-items-center rounded-md border border-border bg-card text-sm text-muted-foreground">
+        Loading static BVH experiment…
+      </div>
+    );
   }
 
   const leftNode = trace.nodes[current.left];
@@ -217,36 +244,67 @@ export function StaticBvhExperiment() {
   const maxStep = Math.max(0, trace.steps.length - 1);
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
+    <section className="overflow-hidden rounded-md border border-border bg-card">
       <div className="grid lg:grid-cols-[20rem_minmax(0,1fr)]">
-        <aside className="border-b border-zinc-800 p-5 lg:border-b-0 lg:border-r">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-600">Focused experiment · Static BVH</p>
-          <h2 className="mt-2 text-xl font-semibold text-zinc-100">Traverse the real hierarchy.</h2>
-          <p className="mt-3 text-sm leading-6 text-zinc-500">
-            The white wireframes are scene objects. The two colored helper boxes are the exact BVH nodes Rust is comparing at this traversal step.
+        <aside className="p-5 max-lg:order-last lg:border-r lg:border-border">
+          <h2 className="text-lg font-semibold">One traversal, step by step</h2>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">
+            The white wireframes are scene objects. The two colored helper boxes are the exact BVH
+            nodes Rust is comparing at this traversal step.
           </p>
 
-          <label className="mt-5 flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2 text-sm text-zinc-300">
-            <input type="checkbox" checked={showHierarchy} onChange={(event) => setShowHierarchy(event.target.checked)} className="h-4 w-4 accent-zinc-100" />
-            Show current node bounds
-          </label>
+          <CheckControl
+            label="Show current node bounds"
+            checked={showHierarchy}
+            onChange={setShowHierarchy}
+          />
 
-          <div className="mt-5 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
+          <div className="mt-5 rounded-md border border-border bg-muted/40 p-4">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-semibold uppercase tracking-wide text-zinc-600">Decision</span>
-              <span className={`rounded-full border px-2 py-1 text-[11px] font-semibold ${decisionClass(current.kind)}`}>{current.kind}</span>
+              <span className="text-xs font-semibold text-muted-foreground">Decision</span>
+              <span
+                className={`rounded-full border px-2 py-1 text-xs font-semibold ${decisionClass(current.kind)}`}
+              >
+                {current.kind}
+              </span>
             </div>
-            <p className="mt-3 text-sm leading-6 text-zinc-300">{decisionText(current, leftNode, rightNode)}</p>
+            <p className="mt-3 text-sm leading-6 text-foreground">
+              {decisionText(current, leftNode, rightNode)}
+            </p>
           </div>
 
-          <input type="range" min={0} max={maxStep} value={Math.min(stepIndex, maxStep)} onChange={(event) => setStepIndex(Number(event.target.value))} className="mt-5 w-full accent-zinc-100" />
+          <Slider
+            thumbAriaLabel="Step"
+            min={0}
+            max={maxStep}
+            step={1}
+            value={[Math.min(stepIndex, maxStep)]}
+            onValueChange={([next]) => setStepIndex(next ?? 0)}
+            className="mt-5 w-full"
+          />
           <div className="mt-2 grid grid-cols-2 gap-2">
-            <button type="button" disabled={stepIndex === 0} onClick={() => setStepIndex((value) => Math.max(0, value - 1))} className="rounded-lg border border-zinc-700 px-3 py-2 text-xs font-semibold text-zinc-300 disabled:opacity-30">← Previous</button>
-            <button type="button" disabled={stepIndex >= maxStep} onClick={() => setStepIndex((value) => Math.min(maxStep, value + 1))} className="rounded-lg border border-zinc-700 px-3 py-2 text-xs font-semibold text-zinc-300 disabled:opacity-30">Next →</button>
+            <Button
+              size="sm"
+              disabled={stepIndex === 0}
+              onClick={() => setStepIndex((value) => Math.max(0, value - 1))}
+              variant="outline"
+            >
+              ← Previous
+            </Button>
+            <Button
+              size="sm"
+              disabled={stepIndex >= maxStep}
+              onClick={() => setStepIndex((value) => Math.min(maxStep, value + 1))}
+              variant="outline"
+            >
+              Next →
+            </Button>
           </div>
-          <div className="mt-2 text-center font-mono text-xs text-zinc-600">{stepIndex + 1} / {trace.steps.length}</div>
+          <div className="mt-2 text-center font-mono text-xs text-muted-foreground">
+            {stepIndex + 1} / {trace.steps.length}
+          </div>
 
-          <dl className="mt-5 grid grid-cols-2 gap-2">
+          <dl className="mt-5 grid grid-cols-2 gap-x-6">
             <Metric label="Exact tests" value={trace.aabbTests} />
             <Metric label="Node visits" value={trace.nodePairVisits} />
             <Metric label="Pairs pruned" value={trace.prunedPotentialPairs} />
@@ -254,23 +312,14 @@ export function StaticBvhExperiment() {
           </dl>
         </aside>
 
-        <div className="relative min-h-[36rem]">
+        <div className="dark relative h-[45dvh] min-h-72 text-foreground lg:h-auto lg:min-h-[32rem]">
           <div ref={mountRef} className="absolute inset-0" />
-          <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg bg-zinc-950/85 px-3 py-2 text-xs text-zinc-500 backdrop-blur">
-            Drag to orbit · scroll to zoom · orange/red means subtree prune
+          <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg bg-card/95 px-3 py-2 text-xs text-muted-foreground backdrop-blur">
+            Drag to orbit, scroll to zoom, orange or red means a skipped subtree
           </div>
         </div>
       </div>
     </section>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
-      <dt className="text-[10px] uppercase tracking-wide text-zinc-600">{label}</dt>
-      <dd className="mt-1 font-mono text-sm text-zinc-200">{value.toLocaleString()}</dd>
-    </div>
   );
 }
 
@@ -279,15 +328,17 @@ function decisionText(step: BvhStep, left: BvhNode, right: BvhNode) {
     return `These parent bounds are separate, so ${step.potentialPairs.toLocaleString()} leaf pair${step.potentialPairs === 1 ? "" : "s"} vanish immediately (${left.leafCount} × ${right.leafCount}).`;
   }
   if (step.kind === "leaf-test") {
-    return step.overlap ? "Both nodes are leaves and their exact AABBs overlap." : "Both nodes are leaves; the exact AABB test rejects the pair.";
+    return step.overlap
+      ? "Both nodes are leaves and their exact AABBs overlap."
+      : "Both nodes are leaves; the exact AABB test rejects the pair.";
   }
   return `The parent bounds overlap, so Rust descends. This node pair still represents ${step.potentialPairs.toLocaleString()} possible leaf pairs.`;
 }
 
 function decisionClass(kind: BvhStep["kind"]) {
-  if (kind === "pruned") return "border-orange-700/60 bg-orange-950/40 text-orange-300";
-  if (kind === "leaf-test") return "border-yellow-700/60 bg-yellow-950/30 text-yellow-300";
-  return "border-cyan-800/60 bg-cyan-950/30 text-cyan-300";
+  if (kind === "pruned") return "edge-orange fill-orange tone-orange";
+  if (kind === "leaf-test") return "edge-warning fill-warning tone-warning";
+  return "edge-info fill-info tone-info";
 }
 
 function stepColors(step: BvhStep): [number, number] {

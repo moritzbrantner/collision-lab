@@ -1,5 +1,7 @@
 "use client";
 
+import { NativeSelect } from "@moritzbrantner/ui/components/stable/native-select";
+
 import { useEffect, useMemo, useState } from "react";
 
 import initWasm, { DemoWorld } from "../lib/wasm-pkg/collision_wasm";
@@ -37,34 +39,49 @@ type Snapshot = {
 
 const COUNTS = [50, 100, 250, 500, 1000] as const;
 const ALGORITHMS: { id: AlgorithmId; label: string; complexity: string; stroke: string }[] = [
-  { id: "naive", label: "Naive", complexity: "O(n²)", stroke: "#a1a1aa" },
-  { id: "uniform-grid", label: "Uniform grid", complexity: "≈ O(n + k)", stroke: "#22d3ee" },
-  { id: "octree", label: "Octree", complexity: "distribution-dependent", stroke: "#34d399" },
-  { id: "sweep-and-prune", label: "Sweep & prune", complexity: "O(n log n + k)", stroke: "#facc15" },
-  { id: "static-bvh", label: "Static BVH", complexity: "hierarchy-dependent", stroke: "#a78bfa" },
-  { id: "dynamic-aabb-tree", label: "Dynamic AABB tree", complexity: "update/query-dependent", stroke: "#fb7185" },
+  { id: "naive", label: "Naive", complexity: "O(n²)", stroke: "var(--muted-foreground)" },
+  { id: "uniform-grid", label: "Uniform grid", complexity: "≈ O(n + k)", stroke: "var(--chart-4)" },
+  { id: "octree", label: "Octree", complexity: "distribution-dependent", stroke: "var(--chart-3)" },
+  {
+    id: "sweep-and-prune",
+    label: "Sweep & prune",
+    complexity: "O(n log n + k)",
+    stroke: "var(--chart-5)",
+  },
+  {
+    id: "static-bvh",
+    label: "Static BVH",
+    complexity: "hierarchy-dependent",
+    stroke: "var(--chart-1)",
+  },
+  {
+    id: "dynamic-aabb-tree",
+    label: "Dynamic AABB tree",
+    complexity: "update/query-dependent",
+    stroke: "var(--chart-2)",
+  },
 ];
 
 const RESULT_COLUMNS: LabColumn<AnalysisRow>[] = [
   monoColumn("objects", "Objects", (row) => row.objects.toLocaleString(), "primary"),
   monoColumn("possible-pairs", "Possible pairs", (row) => row.possiblePairs.toLocaleString()),
-  ...ALGORITHMS.map(
-    (algorithm): LabColumn<AnalysisRow> => ({
-      id: algorithm.id,
-      header: algorithm.label,
-      accessor: (row) => row.measurements[algorithm.id],
-      cellClassName: "px-5 py-4",
-      cell: (_, row) => {
-        const measurement = row.measurements[algorithm.id];
-        return (
-          <>
-            <div className="font-mono text-zinc-200">{measurement.tests.toLocaleString()}</div>
-            <div className="mt-1 text-xs text-zinc-600">{measurement.reduction.toFixed(2)}% avoided</div>
-          </>
-        );
-      },
-    }),
-  ),
+  ...ALGORITHMS.map((algorithm): LabColumn<AnalysisRow> => ({
+    id: algorithm.id,
+    header: algorithm.label,
+    accessor: (row) => row.measurements[algorithm.id],
+    cellClassName: "px-5 py-4",
+    cell: (_, row) => {
+      const measurement = row.measurements[algorithm.id];
+      return (
+        <>
+          <div className="font-mono text-foreground">{measurement.tests.toLocaleString()}</div>
+          <div className="mt-1 text-xs text-muted-foreground">
+            {measurement.reduction.toFixed(2)}% avoided
+          </div>
+        </>
+      );
+    },
+  })),
 ];
 
 export function AnalysisMode() {
@@ -88,18 +105,7 @@ export function AnalysisMode() {
           if (cancelled) return;
           const objects = COUNTS[index];
           const worldExtent = 12 * Math.cbrt(objects / COUNTS[0]);
-          const world = new DemoWorld(
-            scenario,
-            objects,
-            4,
-            1.5,
-            42,
-            worldExtent,
-            0.6,
-            0,
-            0,
-            0,
-          );
+          const world = new DemoWorld(scenario, objects, 4, 1.5, 42, worldExtent, 0.6, 0, 0, 0);
           world.set_layer_interaction(1, 1, true);
 
           const measurements = {} as Record<AlgorithmId, Measurement>;
@@ -111,9 +117,7 @@ export function AnalysisMode() {
               tests: snapshot.stats.aabbTests,
               overlaps: snapshot.stats.spatialOverlaps,
               reduction:
-                possiblePairs === 0
-                  ? 0
-                  : 100 * (1 - snapshot.stats.aabbTests / possiblePairs),
+                possiblePairs === 0 ? 0 : 100 * (1 - snapshot.stats.aabbTests / possiblePairs),
             };
           }
           world.free();
@@ -149,37 +153,37 @@ export function AnalysisMode() {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-3xl border border-zinc-800 bg-zinc-950/70 p-5 sm:p-7">
+      <section className="rounded-md border border-border bg-muted/30 p-5 sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-600">
-              Measured Rust work
-            </p>
-            <h2 className="mt-2 text-2xl font-semibold text-zinc-100">
-              How does broad-phase work scale as the scene grows?
-            </h2>
-            <p className="mt-3 leading-7 text-zinc-500">
-              Each point is computed by the real Rust/WASM implementation. World volume grows with object count so average density stays roughly constant; this isolates algorithm scaling better than squeezing more objects into the same box.
+            <h2 className="text-lg font-semibold">More objects, more tests</h2>
+            <p className="mt-3 leading-7 text-muted-foreground">
+              Each point is computed by the real Rust/WASM implementation. World volume grows with
+              object count so average density stays roughly constant; this isolates algorithm
+              scaling better than squeezing more objects into the same box.
             </p>
           </div>
-          <label className="text-xs font-semibold text-zinc-400">
+          <label className="text-xs font-semibold text-muted-foreground">
             Scene distribution
-            <select
+            <NativeSelect
               value={scenario}
               onChange={(event) => setScenario(event.target.value as Scenario)}
-              className="mt-2 block rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200"
+              className="mt-2"
             >
               <option value="uniform">Uniform</option>
               <option value="clustered">Clustered</option>
-            </select>
+            </NativeSelect>
           </label>
         </div>
 
-        <div className="mt-6 flex flex-wrap gap-3 text-xs text-zinc-500">
+        <div className="mt-6 flex flex-wrap gap-3 text-xs text-muted-foreground">
           {ALGORITHMS.map((algorithm) => (
             <span key={algorithm.id} className="inline-flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: algorithm.stroke }} />
-              {algorithm.label} · {algorithm.complexity}
+              <span
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: algorithm.stroke }}
+              />
+              {algorithm.label}, {algorithm.complexity}
             </span>
           ))}
         </div>
@@ -189,21 +193,21 @@ export function AnalysisMode() {
         </div>
 
         {progress < COUNTS.length && !error && (
-          <p className="mt-4 text-sm text-zinc-500">
+          <p className="mt-4 text-sm text-muted-foreground">
             Measuring deterministic scene {progress + 1} of {COUNTS.length}…
           </p>
         )}
         {error && (
-          <p className="mt-4 rounded-lg border border-red-900/50 bg-red-950/30 p-3 text-sm text-red-300">
+          <p className="mt-4 rounded-lg border edge-destructive fill-destructive p-3 text-sm tone-destructive">
             {error}
           </p>
         )}
       </section>
 
-      <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950/70">
-        <div className="border-b border-zinc-800 px-5 py-4 sm:px-7">
-          <h2 className="font-semibold text-zinc-100">Exact AABB tests</h2>
-          <p className="mt-1 text-sm text-zinc-500">
+      <section className="overflow-hidden rounded-md border border-border bg-muted/30">
+        <div className="border-b border-border px-5 py-4 sm:px-7">
+          <h2 className="text-lg font-semibold">Exact AABB tests</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
             Lower is better. All algorithms must still return the same overlap pair set.
           </p>
         </div>
@@ -252,27 +256,60 @@ function ScalingChart({ rows }: { rows: AnalysisRow[] }) {
 
   return (
     <div className="overflow-x-auto">
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Log-scale AABB tests by object count" className="min-w-[44rem] w-full">
-        <rect x={left} y={top} width={plotWidth} height={plotHeight} rx="12" fill="#09090b" stroke="#27272a" />
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label="Log-scale AABB tests by object count"
+        className="min-w-[44rem] w-full"
+      >
+        <rect
+          x={left}
+          y={top}
+          width={plotWidth}
+          height={plotHeight}
+          rx="12"
+          fill="var(--background)"
+          stroke="var(--border)"
+        />
         {[0, 0.25, 0.5, 0.75, 1].map((fraction) => {
           const value = Math.pow(10, maxLog * fraction) - 1;
           const lineY = top + plotHeight * (1 - fraction);
           return (
             <g key={fraction}>
-              <line x1={left} x2={width - right} y1={lineY} y2={lineY} stroke="#27272a" />
-              <text x={left - 10} y={lineY + 4} textAnchor="end" fill="#71717a" fontSize="11">
+              <line x1={left} x2={width - right} y1={lineY} y2={lineY} stroke="var(--border)" />
+              <text
+                x={left - 10}
+                y={lineY + 4}
+                textAnchor="end"
+                fill="var(--muted-foreground)"
+                fontSize="11"
+              >
                 {formatCompact(value)}
               </text>
             </g>
           );
         })}
         {rows.map((row, index) => (
-          <text key={row.objects} x={x(index)} y={height - 20} textAnchor="middle" fill="#71717a" fontSize="12">
+          <text
+            key={row.objects}
+            x={x(index)}
+            y={height - 20}
+            textAnchor="middle"
+            fill="var(--muted-foreground)"
+            fontSize="12"
+          >
             {row.objects}
           </text>
         ))}
-        <text x={16} y={height / 2} transform={`rotate(-90 16 ${height / 2})`} textAnchor="middle" fill="#71717a" fontSize="12">
-          exact AABB tests · log scale
+        <text
+          x={16}
+          y={height / 2}
+          transform={`rotate(-90 16 ${height / 2})`}
+          textAnchor="middle"
+          fill="var(--muted-foreground)"
+          fontSize="12"
+        >
+          exact AABB tests, log scale
         </text>
         {ALGORITHMS.map((algorithm) => {
           const points = rows
@@ -280,7 +317,9 @@ function ScalingChart({ rows }: { rows: AnalysisRow[] }) {
             .join(" ");
           return (
             <g key={algorithm.id}>
-              {rows.length > 1 && <polyline points={points} fill="none" stroke={algorithm.stroke} strokeWidth="2.5" />}
+              {rows.length > 1 && (
+                <polyline points={points} fill="none" stroke={algorithm.stroke} strokeWidth="2.5" />
+              )}
               {rows.map((row, index) => (
                 <circle
                   key={row.objects}
@@ -300,9 +339,9 @@ function ScalingChart({ rows }: { rows: AnalysisRow[] }) {
 
 function AnalysisNote({ title, copy }: { title: string; copy: string }) {
   return (
-    <div className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
-      <h3 className="font-semibold text-zinc-200">{title}</h3>
-      <p className="mt-2 text-sm leading-6 text-zinc-500">{copy}</p>
+    <div className="rounded-md border border-border bg-muted/30 p-5">
+      <h3 className="font-semibold text-foreground">{title}</h3>
+      <p className="mt-2 text-sm leading-6 text-muted-foreground">{copy}</p>
     </div>
   );
 }

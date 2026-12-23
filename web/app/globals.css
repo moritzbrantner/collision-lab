@@ -1,17 +1,18 @@
-@import "tailwindcss";
-/* Layered so Tailwind utilities on cells/headers override the package defaults. */
+@import "@moritzbrantner/ui/studio/styles.css";
+@import "@moritzbrantner/ui/component-sources.css";
+/* Layered so Tailwind utilities on cells and headers override the package defaults. */
 @import "@moritzbrantner/tables/table.css" layer(components);
 
 @layer components {
   .lab-table {
     --mb-table-border: transparent;
-    --mb-table-cell-border: #27272a;
-    --mb-table-header-bg: rgb(24 24 27 / 0.5);
+    --mb-table-cell-border: var(--border);
+    --mb-table-header-bg: color-mix(in oklab, var(--muted) 50%, transparent);
     --mb-table-row-bg: transparent;
     --mb-table-row-alt-bg: transparent;
-    --mb-table-row-hover-bg: rgb(24 24 27 / 0.35);
-    --mb-table-text: #e4e4e7;
-    --mb-table-muted: #52525b;
+    --mb-table-row-hover-bg: color-mix(in oklab, var(--muted) 40%, transparent);
+    --mb-table-text: var(--foreground);
+    --mb-table-muted: var(--muted-foreground);
   }
 
   .lab-table .mb-native-table__scroll {
@@ -24,38 +25,105 @@
   }
 }
 
-:root {
-  color-scheme: dark;
-  --background: #09090b;
-  --foreground: #f4f4f5;
-  --muted: #a1a1aa;
-  --panel: #111114;
-  --border: #27272a;
+/* Fills for shapes in the diagrams. */
+:root,
+.dark {
+  --tint-blue: color-mix(in oklab, var(--chart-4) 28%, var(--card));
+  --tint-red: color-mix(in oklab, var(--chart-2) 35%, var(--card));
+  --tint-violet: color-mix(in oklab, var(--chart-1) 32%, var(--card));
+  --tint-yellow: color-mix(in oklab, var(--chart-5) 32%, var(--card));
+  --tone-orange: var(--chart-8);
+  --tone-violet: var(--chart-1);
+  --tone-pink: var(--chart-7);
+  --tone-success: var(--success);
+  --tone-warning: var(--warning);
+  --tone-destructive: var(--destructive);
+  --tone-info: var(--info);
 }
 
-* {
-  box-sizing: border-box;
+/* Meaning by color: text, border, surface and legend dot. Text is mixed with the
+   foreground so that it stays readable in the light theme. */
+@utility tone-success {
+  color: color-mix(in oklab, var(--tone-success) 65%, var(--foreground));
 }
-
-html {
-  background: var(--background);
+@utility tone-warning {
+  color: color-mix(in oklab, var(--tone-warning) 65%, var(--foreground));
 }
-
-body {
-  margin: 0;
-  background:
-    radial-gradient(circle at top left, rgb(39 39 42 / 0.55), transparent 34rem),
-    var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@utility tone-destructive {
+  color: color-mix(in oklab, var(--tone-destructive) 65%, var(--foreground));
 }
-
-::selection {
-  background: #e4e4e7;
-  color: #18181b;
+@utility tone-info {
+  color: color-mix(in oklab, var(--tone-info) 65%, var(--foreground));
 }
-
-code,
-pre {
-  font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+@utility tone-orange {
+  color: color-mix(in oklab, var(--tone-orange) 65%, var(--foreground));
+}
+@utility tone-violet {
+  color: color-mix(in oklab, var(--tone-violet) 65%, var(--foreground));
+}
+@utility tone-pink {
+  color: color-mix(in oklab, var(--tone-pink) 65%, var(--foreground));
+}
+@utility edge-success {
+  border-color: color-mix(in oklab, var(--tone-success) 55%, transparent);
+}
+@utility edge-warning {
+  border-color: color-mix(in oklab, var(--tone-warning) 55%, transparent);
+}
+@utility edge-destructive {
+  border-color: color-mix(in oklab, var(--tone-destructive) 55%, transparent);
+}
+@utility edge-info {
+  border-color: color-mix(in oklab, var(--tone-info) 55%, transparent);
+}
+@utility edge-orange {
+  border-color: color-mix(in oklab, var(--tone-orange) 55%, transparent);
+}
+@utility edge-violet {
+  border-color: color-mix(in oklab, var(--tone-violet) 55%, transparent);
+}
+@utility edge-pink {
+  border-color: color-mix(in oklab, var(--tone-pink) 55%, transparent);
+}
+@utility fill-success {
+  background-color: color-mix(in oklab, var(--tone-success) 12%, transparent);
+}
+@utility fill-warning {
+  background-color: color-mix(in oklab, var(--tone-warning) 12%, transparent);
+}
+@utility fill-destructive {
+  background-color: color-mix(in oklab, var(--tone-destructive) 12%, transparent);
+}
+@utility fill-info {
+  background-color: color-mix(in oklab, var(--tone-info) 12%, transparent);
+}
+@utility fill-orange {
+  background-color: color-mix(in oklab, var(--tone-orange) 12%, transparent);
+}
+@utility fill-violet {
+  background-color: color-mix(in oklab, var(--tone-violet) 12%, transparent);
+}
+@utility fill-pink {
+  background-color: color-mix(in oklab, var(--tone-pink) 12%, transparent);
+}
+@utility dot-success {
+  background-color: var(--tone-success);
+}
+@utility dot-warning {
+  background-color: var(--tone-warning);
+}
+@utility dot-destructive {
+  background-color: var(--tone-destructive);
+}
+@utility dot-info {
+  background-color: var(--tone-info);
+}
+@utility dot-orange {
+  background-color: var(--tone-orange);
+}
+@utility dot-violet {
+  background-color: var(--tone-violet);
+}
+@utility dot-pink {
+  background-color: var(--tone-pink);
 }

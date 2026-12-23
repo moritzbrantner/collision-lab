@@ -1,5 +1,7 @@
 "use client";
 
+import { Metric } from "../../../components/readouts";
+
 import { useEffect, useMemo, useState } from "react";
 
 import initWasm, {
@@ -9,10 +11,7 @@ import initWasm, {
 } from "../../../lib/wasm-pkg/collision_wasm";
 
 import { CapabilityLedger } from "./capability-ledger";
-import {
-  parseCapabilityLedger,
-  parseSegmentWork,
-} from "./parse-capability-ledger";
+import { parseCapabilityLedger, parseSegmentWork } from "./parse-capability-ledger";
 
 type ShapeName = "sphere" | "box" | "capsule" | "wedge";
 
@@ -84,18 +83,14 @@ export function PhysicsEngineIntegrationEvidence() {
     void initWasm()
       .then(() => {
         if (!active) return;
-        const ledger = parseCapabilityLedger(
-          physics_engine_capabilities_json(),
-        );
+        const ledger = parseCapabilityLedger(physics_engine_capabilities_json());
         const matrixJson = physics_engine_primitive_matrix_json();
         setState({
           status: "ready",
           ledger,
           segmentWork: parseSegmentWork(matrixJson),
           matrix: JSON.parse(matrixJson) as MatrixEvidence,
-          ccd: JSON.parse(
-            physics_engine_capsule_wedge_ccd_json(),
-          ) as CcdEvidence,
+          ccd: JSON.parse(physics_engine_capsule_wedge_ccd_json()) as CcdEvidence,
         });
       })
       .catch((reason: unknown) => {
@@ -116,7 +111,7 @@ export function PhysicsEngineIntegrationEvidence() {
 
   if (state.status === "error") {
     return (
-      <section className="rounded-2xl border border-red-900/60 bg-red-950/30 p-6 text-sm text-red-300">
+      <section className="rounded-md border edge-destructive fill-destructive p-6 text-sm tone-destructive">
         Physics Engine evidence could not be loaded: {state.message}
       </section>
     );
@@ -124,16 +119,14 @@ export function PhysicsEngineIntegrationEvidence() {
 
   if (state.status === "loading") {
     return (
-      <section className="grid min-h-52 place-items-center rounded-3xl border border-zinc-800 bg-zinc-950 text-sm text-zinc-500">
+      <section className="grid min-h-52 place-items-center rounded-md border border-border bg-card text-sm text-muted-foreground">
         Loading Physics Engine collision evidence…
       </section>
     );
   }
 
   const { matrix, ccd, ledger, segmentWork } = state;
-  const specializedCount = matrix.pairs.filter(
-    (pair) => pair.specialized,
-  ).length;
+  const specializedCount = matrix.pairs.filter((pair) => pair.specialized).length;
 
   return (
     <>
@@ -144,27 +137,21 @@ export function PhysicsEngineIntegrationEvidence() {
       />
       <section
         data-testid="physics-engine-integration"
-        className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950"
+        className="overflow-hidden rounded-md border border-border bg-card"
       >
-        <div className="border-b border-zinc-800 p-5 sm:p-6">
+        <div className="border-b border-border p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-4xl">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-600">
-                Engine integration · Primitive dispatch + CCD
-              </p>
-              <h2 className="mt-2 text-2xl font-semibold text-zinc-100">
-                Inspect the collision work Physics Engine actually executes.
-              </h2>
-              <p className="mt-3 text-sm leading-6 text-zinc-500">
-                Collision Lab does not copy Physics Engine&apos;s wedge
-                geometry, primitive dispatcher, or continuous-collision logic.
-                These results execute the engine&apos;s public f32 fixed-step
-                API in WASM and render its deterministic work counters.
+              <h2 className="text-lg font-semibold">Which test the engine runs for each pair</h2>
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                Collision Lab does not copy Physics Engine&apos;s wedge geometry, primitive
+                dispatcher, or continuous-collision logic. These results execute the engine&apos;s
+                public f32 fixed-step API in WASM and render its deterministic work counters.
               </p>
             </div>
             <div
               data-testid="physics-engine-specialization-summary"
-              className="rounded-full border border-emerald-900 bg-emerald-950/30 px-3 py-1.5 text-xs font-semibold text-emerald-300"
+              className="rounded-full border edge-success fill-success px-3 py-1.5 text-xs font-semibold tone-success"
             >
               {specializedCount} / {matrix.pairs.length} specialized
             </div>
@@ -174,20 +161,19 @@ export function PhysicsEngineIntegrationEvidence() {
         <div className="grid gap-0 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="overflow-x-auto p-4 sm:p-6">
             <table className="w-full min-w-[38rem] border-collapse text-sm">
-              <caption className="mb-3 text-left text-xs leading-5 text-zinc-600">
-                Every unordered pair is executed as a real overlapping engine
-                scene. A check means the run used a specialized dispatch and
-                zero generic fallbacks.
+              <caption className="mb-3 text-left text-xs leading-5 text-muted-foreground">
+                Every unordered pair is executed as a real overlapping engine scene. A check means
+                the run used a specialized dispatch and zero generic fallbacks.
               </caption>
               <thead>
                 <tr>
-                  <th className="border-b border-zinc-800 p-3 text-left font-medium text-zinc-500">
+                  <th className="border-b border-border p-3 text-left font-medium text-muted-foreground">
                     A × B
                   </th>
                   {SHAPE_ORDER.map((shape) => (
                     <th
                       key={shape}
-                      className="border-b border-zinc-800 p-3 text-center font-medium text-zinc-400"
+                      className="border-b border-border p-3 text-center font-medium text-muted-foreground"
                     >
                       {SHAPE_LABELS[shape]}
                     </th>
@@ -197,22 +183,19 @@ export function PhysicsEngineIntegrationEvidence() {
               <tbody>
                 {SHAPE_ORDER.map((left) => (
                   <tr key={left}>
-                    <th className="border-b border-zinc-900 p-3 text-left font-medium text-zinc-400">
+                    <th className="border-b border-border p-3 text-left font-medium text-muted-foreground">
                       {SHAPE_LABELS[left]}
                     </th>
                     {SHAPE_ORDER.map((right) => {
                       const pair = pairLookup.get(pairKey(left, right));
                       return (
-                        <td
-                          key={right}
-                          className="border-b border-zinc-900 p-3 text-center"
-                        >
+                        <td key={right} className="border-b border-border p-3 text-center">
                           {pair ? (
                             <span
                               className={
                                 pair.specialized
-                                  ? "font-semibold text-emerald-300"
-                                  : "font-semibold text-amber-300"
+                                  ? "font-semibold tone-success"
+                                  : "font-semibold tone-warning"
                               }
                               title={
                                 pair.specialized
@@ -223,7 +206,7 @@ export function PhysicsEngineIntegrationEvidence() {
                               {pair.specialized ? "✓" : "fallback"}
                             </span>
                           ) : (
-                            <span className="text-zinc-700">—</span>
+                            <span className="text-muted-foreground">none</span>
                           )}
                         </td>
                       );
@@ -233,42 +216,27 @@ export function PhysicsEngineIntegrationEvidence() {
               </tbody>
             </table>
 
-            <div className="mt-6 overflow-x-auto rounded-2xl border border-zinc-800">
+            <div className="mt-6 overflow-x-auto rounded-md border border-border">
               <table className="w-full min-w-[44rem] text-sm">
-                <thead className="bg-zinc-900/50 text-xs text-zinc-500">
+                <thead className="bg-muted/40 text-xs text-muted-foreground">
                   <tr>
                     <th className="px-4 py-3 text-left font-medium">Pair</th>
-                    <th className="px-4 py-3 text-right font-medium">
-                      Dispatches
-                    </th>
-                    <th className="px-4 py-3 text-right font-medium">
-                      Support
-                    </th>
-                    <th className="px-4 py-3 text-right font-medium">
-                      SAT axes
-                    </th>
-                    <th className="px-4 py-3 text-right font-medium">
-                      Wedge vertices
-                    </th>
-                    <th className="px-4 py-3 text-right font-medium">
-                      Fallbacks
-                    </th>
+                    <th className="px-4 py-3 text-right font-medium">Dispatches</th>
+                    <th className="px-4 py-3 text-right font-medium">Support</th>
+                    <th className="px-4 py-3 text-right font-medium">SAT axes</th>
+                    <th className="px-4 py-3 text-right font-medium">Wedge vertices</th>
+                    <th className="px-4 py-3 text-right font-medium">Fallbacks</th>
                   </tr>
                 </thead>
                 <tbody>
                   {matrix.pairs.map((pair) => (
-                    <tr
-                      key={pairKey(pair.left, pair.right)}
-                      className="border-t border-zinc-800"
-                    >
-                      <td className="px-4 py-3 text-zinc-300">
+                    <tr key={pairKey(pair.left, pair.right)} className="border-t border-border">
+                      <td className="px-4 py-3 text-foreground">
                         {SHAPE_LABELS[pair.left]} ↔ {SHAPE_LABELS[pair.right]}
                       </td>
                       <MetricCell value={pair.specializedDispatches} />
                       <MetricCell value={pair.supportEvaluations} />
-                      <MetricCell
-                        value={pair.satAxesTested + pair.primitiveAxesTested}
-                      />
+                      <MetricCell value={pair.satAxesTested + pair.primitiveAxesTested} />
                       <MetricCell value={pair.primitiveVertexTests} />
                       <MetricCell value={pair.genericFallbackCalls} />
                     </tr>
@@ -278,52 +246,34 @@ export function PhysicsEngineIntegrationEvidence() {
             </div>
           </div>
 
-          <aside className="border-t border-zinc-800 p-5 sm:p-6 xl:border-l xl:border-t-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-600">
-              Continuous collision
-            </p>
-            <h3 className="mt-2 text-xl font-semibold text-zinc-100">
-              Fast capsule → thin wedge
-            </h3>
-            <p className="mt-3 text-sm leading-6 text-zinc-500">
-              The capsule travels far enough to cross the thin wedge within one
-              1/60-second step. The engine&apos;s swept path must catch it
-              instead of relying on frame-end overlap.
+          <aside className="border-t border-border p-5 sm:p-6 xl:border-l xl:border-t-0">
+            <h3 className="text-xl font-semibold text-foreground">Fast capsule, thin wedge</h3>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
+              The capsule travels far enough to cross the thin wedge within one 1/60-second step.
+              The engine&apos;s swept path must catch it instead of relying on frame-end overlap.
             </p>
 
             <dl
               data-testid="physics-engine-ccd"
-              className="mt-5 divide-y divide-zinc-800 border-y border-zinc-800 text-sm"
+              className="mt-5 divide-y divide-border border-y border-border text-sm"
             >
-              <EvidenceMetric
-                label="Swept contact"
-                value={ccd.hit ? "detected" : "missed"}
-              />
-              <EvidenceMetric
-                label="Swept contacts"
-                value={String(ccd.sweptContacts)}
-              />
-              <EvidenceMetric
-                label="Sweep iterations"
-                value={String(ccd.primitiveSweepIterations)}
-              />
-              <EvidenceMetric
-                label="Generic fallbacks"
-                value={String(ccd.genericFallbackCalls)}
-              />
-              <EvidenceMetric
+              <Metric label="Swept contact" value={ccd.hit ? "detected" : "missed"} />
+              <Metric label="Swept contacts" value={String(ccd.sweptContacts)} />
+              <Metric label="Sweep iterations" value={String(ccd.primitiveSweepIterations)} />
+              <Metric label="Generic fallbacks" value={String(ccd.genericFallbackCalls)} />
+              <Metric
                 label="Projectile retired"
                 value={ccd.retiredBodyIds.includes(ccd.projectileBodyId) ? "yes" : "no"}
               />
             </dl>
 
-            <p className="mt-5 text-xs leading-5 text-zinc-600">
+            <p className="mt-5 text-xs leading-5 text-muted-foreground">
               Source revision{" "}
-              <span className="font-mono text-zinc-500">
+              <span className="font-mono text-muted-foreground">
                 {matrix.sourceRevision.slice(0, 10)}
               </span>
-              . Physics Engine owns the semantics; this page owns only the
-              scenario and presentation.
+              . Physics Engine owns the semantics; this page owns only the scenario and
+              presentation.
             </p>
           </aside>
         </div>
@@ -333,18 +283,7 @@ export function PhysicsEngineIntegrationEvidence() {
 }
 
 function MetricCell({ value }: { value: number }) {
-  return (
-    <td className="px-4 py-3 text-right font-mono text-zinc-400">{value}</td>
-  );
-}
-
-function EvidenceMetric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-4 py-2.5">
-      <dt className="text-zinc-500">{label}</dt>
-      <dd className="font-mono text-zinc-200">{value}</dd>
-    </div>
-  );
+  return <td className="px-4 py-3 text-right font-mono text-muted-foreground">{value}</td>;
 }
 
 function pairKey(left: ShapeName, right: ShapeName) {
