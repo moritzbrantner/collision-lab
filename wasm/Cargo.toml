@@ -9,12 +9,12 @@ rust-version = "1.98"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-bvh-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "f37fffce97b987291d3fa7eaa5db5291b6da5dd8" }
-bvh-trace-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "f37fffce97b987291d3fa7eaa5db5291b6da5dd8" }
+bvh-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859" }
+bvh-trace-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859" }
 collision-lab = { path = ".." }
-geometry-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "f37fffce97b987291d3fa7eaa5db5291b6da5dd8" }
-octree-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "f37fffce97b987291d3fa7eaa5db5291b6da5dd8" }
+geometry-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859" }
+octree-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859" }
 physics-engine = { git = "https://github.com/moritzbrantner/physics-engine", rev = "cda9d1df803eee28fca39088b0fa23753fab7233" }
 serde_json = "1"
-spatial-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "f37fffce97b987291d3fa7eaa5db5291b6da5dd8" }
+spatial-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev = "0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859" }
 wasm-bindgen = "0.2"
