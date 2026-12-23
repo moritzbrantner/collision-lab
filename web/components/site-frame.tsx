@@ -11,7 +11,7 @@ const pages = [
   { label: "Convex shapes", path: "/convex/" },
   { label: "Scenarios", path: "/scenarios/" },
   { label: "Work counts", path: "/analysis/" },
-  { label: "Costs", path: "/costs/" },
+  { label: "Benchmarks", path: "/benchmarks/" },
   { label: "CPU and GPU", path: "/compute/" },
   { label: "Renderers", path: "/renderers/" },
 ];
@@ -46,6 +46,11 @@ export function SiteFrame({ children }: { children: ReactNode }) {
           label: "3D Lab crates",
           href: "https://github.com/moritzbrantner/3d-lab/tree/main/crates",
           description: "Move the character rig on the 3D arena page.",
+        },
+        {
+          label: "charts",
+          href: "https://github.com/moritzbrantner/charts",
+          description: "The charts of the benchmarks and work counts.",
         },
         {
           label: "tables",

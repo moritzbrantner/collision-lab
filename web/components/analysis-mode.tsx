@@ -5,16 +5,8 @@ import { NativeSelect } from "@moritzbrantner/ui/components/stable/native-select
 import { useEffect, useMemo, useState } from "react";
 
 import initWasm, { DemoWorld } from "../lib/wasm-pkg/collision_wasm";
+import { BroadPhaseCharts, type BroadPhase } from "./broad-phase-charts";
 import { LabTable, monoColumn, type LabColumn } from "./lab-table";
-import { ScalingChart } from "./scaling-chart";
-
-type AlgorithmId =
-  | "naive"
-  | "uniform-grid"
-  | "octree"
-  | "sweep-and-prune"
-  | "static-bvh"
-  | "dynamic-aabb-tree";
 
 type Scenario = "uniform" | "clustered";
 
@@ -27,7 +19,7 @@ type Measurement = {
 type AnalysisRow = {
   objects: number;
   possiblePairs: number;
-  measurements: Record<AlgorithmId, Measurement>;
+  measurements: Record<BroadPhase, Measurement>;
 };
 
 type Snapshot = {
@@ -39,39 +31,34 @@ type Snapshot = {
 };
 
 const COUNTS = [50, 100, 250, 500, 1000] as const;
-const ALGORITHMS: { id: AlgorithmId; label: string; complexity: string; stroke: string }[] = [
-  { id: "naive", label: "Naive", complexity: "O(n²)", stroke: "var(--muted-foreground)" },
-  { id: "uniform-grid", label: "Uniform grid", complexity: "≈ O(n + k)", stroke: "var(--chart-4)" },
-  { id: "octree", label: "Octree", complexity: "distribution-dependent", stroke: "var(--chart-3)" },
+const ALGORITHMS: { id: BroadPhase; label: string; complexity: string }[] = [
+  { id: "naive", label: "Naive", complexity: "O(n²)" },
+  { id: "uniform-grid", label: "Uniform grid", complexity: "≈ O(n + k)" },
+  { id: "octree", label: "Octree", complexity: "distribution-dependent" },
   {
     id: "sweep-and-prune",
     label: "Sweep & prune",
     complexity: "O(n log n + k)",
-    stroke: "var(--chart-5)",
   },
   {
     id: "static-bvh",
     label: "Static BVH",
     complexity: "hierarchy-dependent",
-    stroke: "var(--chart-1)",
   },
   {
     id: "dynamic-aabb-tree",
     label: "Dynamic AABB tree",
     complexity: "update/query-dependent",
-    stroke: "var(--chart-2)",
   },
 ];
 
-const CHART_SERIES = ALGORITHMS.map(({ id, label, complexity, stroke }) => ({
-  id,
-  label: `${label}, ${complexity}`,
-  stroke,
-}));
+const CHART_LABELS = Object.fromEntries(
+  ALGORITHMS.map(({ id, label, complexity }) => [id, `${label}, ${complexity}`]),
+) as Record<BroadPhase, string>;
 
 function testsByAlgorithm(row: AnalysisRow) {
   return Object.fromEntries(ALGORITHMS.map(({ id }) => [id, row.measurements[id].tests])) as Record<
-    AlgorithmId,
+    BroadPhase,
     number
   >;
 }
@@ -84,7 +71,7 @@ const RESULT_COLUMNS: LabColumn<AnalysisRow>[] = [
     header: algorithm.label,
     accessor: (row) => row.measurements[algorithm.id],
     cellClassName: "px-5 py-4",
-    cell: (_, row) => {
+    cell: ({ row }) => {
       const measurement = row.measurements[algorithm.id];
       return (
         <>
@@ -122,7 +109,7 @@ export function AnalysisMode() {
           const world = new DemoWorld(scenario, objects, 4, 1.5, 42, worldExtent, 0.6, 0, 0, 0);
           world.set_layer_interaction(1, 1, true);
 
-          const measurements = {} as Record<AlgorithmId, Measurement>;
+          const measurements = {} as Record<BroadPhase, Measurement>;
           let possiblePairs = 0;
           for (const algorithm of ALGORITHMS) {
             const snapshot = JSON.parse(world.snapshot_json(algorithm.id)) as Snapshot;
@@ -190,13 +177,13 @@ export function AnalysisMode() {
           </label>
         </div>
 
-        <div className="mt-6">
-          <ScalingChart
-            rows={rows.map((row) => ({ size: row.objects, values: testsByAlgorithm(row) }))}
-            series={CHART_SERIES}
-            unit="Exact AABB tests"
-            size="Objects"
-          />
+        <div className="mt-6 min-h-96">
+          {rows.length > 0 ? (
+            <BroadPhaseCharts
+              labels={CHART_LABELS}
+              rows={rows.map((row) => ({ objects: row.objects, tests: testsByAlgorithm(row) }))}
+            />
+          ) : null}
         </div>
 
         {progress < COUNTS.length && !error && (

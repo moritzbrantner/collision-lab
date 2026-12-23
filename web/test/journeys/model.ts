@@ -14,7 +14,7 @@ type Shown = {
   /** The page has the engine table, which speaks two languages here. */
   engine?: true;
   /** Pressed workload and the start of the last table row. */
-  costs?: [pressed: string, ...last: string[]];
+  benchmark?: [pressed: string, ...last: string[]];
   tier?: string;
   seed?: string;
   analysis?: true;
@@ -25,9 +25,9 @@ const playground: Shown = {
   pause: ["Pause", "Play"],
 };
 const lessons: Shown = { heading: "One collision decision at a time", engine: true };
-const costs = (...costs: [string, ...string[]]): Shown => ({
+const benchmarks = (...benchmark: [string, ...string[]]): Shown => ({
   heading: "What an answer costs",
-  costs,
+  benchmark,
 });
 const renderers = (tier: string): Shown => ({ heading: "One scene in three renderers", tier });
 const terrain = (seed: string): Shown => ({ heading: "Blue-noise terrain", seed });
@@ -47,10 +47,10 @@ export const addresses: Record<string, Shown> = {
   "/scenarios/blue-noise-terrain/?seed=73": terrain("73"),
   "/scenarios/blue-noise-terrain/?seed=7": terrain("7"),
   "/analysis/": { heading: "How many tests each algorithm needs", analysis: true },
-  "/costs/": costs("Crowded boxes", "24,000", "5,248", "287,988,000"),
-  "/costs/?workload=sparse": costs("Scattered boxes", "24,000", "64", "287,988,000"),
-  "/costs/?workload=moving": costs("Moving boxes", "10,125", "81,000", "8,081", "0"),
-  "/costs/?workload=paths": costs("Path finding", "64", "641", "1,344", "640"),
+  "/benchmarks/": benchmarks("Crowded boxes", "24,000", "5,248", "287,988,000"),
+  "/benchmarks/?workload=sparse": benchmarks("Scattered boxes", "24,000", "64", "287,988,000"),
+  "/benchmarks/?workload=moving": benchmarks("Moving boxes", "10,125", "81,000", "8,081", "0"),
+  "/benchmarks/?workload=paths": benchmarks("Path finding", "64", "641", "1,344", "640"),
   "/compute/": { heading: "Better algorithm or faster machine" },
   "/renderers/": renderers("1,000"),
   "/renderers/?renderer=three&objects=100": renderers("100"),
@@ -98,10 +98,10 @@ export const events: Event[] = [
   { type: "SEED" },
   { type: "LANGUAGE", value: "de" },
   { type: "LANGUAGE", value: "en" },
-  { type: "WORKLOAD", button: "Crowded boxes", to: "/costs/" },
-  { type: "WORKLOAD", button: "Scattered boxes", to: "/costs/?workload=sparse" },
-  { type: "WORKLOAD", button: "Moving boxes", to: "/costs/?workload=moving" },
-  { type: "WORKLOAD", button: "Path finding", to: "/costs/?workload=paths" },
+  { type: "WORKLOAD", button: "Crowded boxes", to: "/benchmarks/" },
+  { type: "WORKLOAD", button: "Scattered boxes", to: "/benchmarks/?workload=sparse" },
+  { type: "WORKLOAD", button: "Moving boxes", to: "/benchmarks/?workload=moving" },
+  { type: "WORKLOAD", button: "Path finding", to: "/benchmarks/?workload=paths" },
   algorithm("Naive broad phase", "naive-broad-phase"),
   algorithm("Uniform grid", "uniform-grid"),
   algorithm("Octree", "octree"),
@@ -114,7 +114,7 @@ export const events: Event[] = [
   scenario("Blue-noise terrain", "blue-noise-terrain/?seed=73"),
   {
     type: "FOLLOW",
-    from: "/costs/?workload=paths",
+    from: "/benchmarks/?workload=paths",
     link: "Watch it in the 3D arena",
     to: "/scenarios/zombie-arena-3d/",
   },
@@ -123,11 +123,11 @@ export const events: Event[] = [
   { type: "OPEN", link: "Convex shapes", to: "/convex/" },
   { type: "OPEN", link: "Scenarios", to: "/scenarios/" },
   { type: "OPEN", link: "Work counts", to: "/analysis/" },
-  { type: "OPEN", link: "Costs", to: "/costs/" },
+  { type: "OPEN", link: "Benchmarks", to: "/benchmarks/" },
   { type: "OPEN", link: "CPU and GPU", to: "/compute/" },
   { type: "OPEN", link: "Renderers", to: "/renderers/" },
   { type: "ENTER", to: "/demo/" },
-  { type: "ENTER", to: "/costs/?workload=moving" },
+  { type: "ENTER", to: "/benchmarks/?workload=moving" },
   { type: "ENTER", to: "/renderers/?renderer=three&objects=100" },
   { type: "ENTER", to: "/scenarios/blue-noise-terrain/?seed=7" },
   { type: "ENTER", to: "/explain/?physics-lang=de&physics-theme=system" },
@@ -155,10 +155,10 @@ const page = (to: string) => to.split(/[?#]/)[0]!;
 const named = (to: string, language: Context["language"]) =>
   (/physics-lang=(de|en)/.exec(to)?.[1] as Context["language"] | undefined) ?? language;
 
-/** What was used survives a change of query on the same page, except for a costs workload. */
+/** What was used survives a change of query on the same page, except for a benchmark. */
 function arrive(context: Context, at: number, loaded = false): Context {
   const to = context.history[at]!;
-  const stays = !loaded && page(to) === page(address(context)) && page(to) !== "/costs/";
+  const stays = !loaded && page(to) === page(address(context)) && page(to) !== "/benchmarks/";
   return { ...context, at, used: context.used && stays };
 }
 
@@ -204,7 +204,7 @@ export const machine = site.createMachine({
       actions: move((context, event) => visit(context, to(event), true)),
     },
     WORKLOAD: {
-      guard: ({ context, event }) => !!shown(context).costs && roomFor(context, event.to),
+      guard: ({ context, event }) => !!shown(context).benchmark && roomFor(context, event.to),
       actions: move((context, event) => visit(context, to(event))),
     },
     LANGUAGE: {
@@ -232,7 +232,7 @@ export const machine = site.createMachine({
     CLUSTER: { guard: ({ context }) => !!shown(context).analysis && !context.used, actions: use },
     RUN: {
       guard: ({ context }) =>
-        !!shown(context).costs && !address(context).endsWith("paths") && !context.used,
+        !!shown(context).benchmark && !address(context).endsWith("paths") && !context.used,
       actions: use,
     },
     TIER: {

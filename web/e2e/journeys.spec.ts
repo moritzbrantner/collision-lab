@@ -115,8 +115,8 @@ async function expectState(page: Page, state: State) {
     await expect(last.getByRole("cell").first()).toHaveText("1,000", { timeout: 20_000 });
     await expect(last).toContainText(used ? "28,157" : "480");
   }
-  if (shown.costs) {
-    const [pressed, ...cells] = shown.costs;
+  if (shown.benchmark) {
+    const [pressed, ...cells] = shown.benchmark;
     await expect(main(page).locator('[aria-pressed="true"]')).toHaveText(pressed);
     const last = main(page).getByRole("row").last().getByRole("cell");
     for (const [index, text] of cells.entries()) {
@@ -151,7 +151,7 @@ for (const [index, journey] of journeys.entries()) {
 }
 
 test("a broken link shows the default instead of failing", async ({ page }) => {
-  await page.goto("costs/?workload=nope");
+  await page.goto("benchmarks/?workload=nope");
   await expect(main(page).locator('[aria-pressed="true"]')).toHaveText("Crowded boxes");
   await page.goto("renderers/?renderer=nope&objects=nope");
   await expect(button(page, "1,000")).toHaveAttribute("aria-pressed", "true");

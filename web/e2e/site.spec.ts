@@ -73,6 +73,30 @@ test("a slow computer can leave the playground while it plays", async ({ page })
   await devtools.send("Emulation.setCPUThrottlingRate", { rate: 6 });
   const menu = page.getByRole("button", { name: "Menu" });
   if (await menu.isVisible()) await menu.click();
-  await page.getByRole("link", { name: "Costs", exact: true }).first().click();
-  await expect(page).toHaveURL(/\/costs\/$/, { timeout: 15_000 });
+  await page.getByRole("link", { name: "Benchmarks", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/benchmarks\/$/, { timeout: 15_000 });
+});
+
+test("a benchmark chart reads out the numbers of the table", async ({ page }) => {
+  await page.goto("benchmarks/");
+  const largest = page.getByRole("row").last().locator("td");
+  // The columns of the table: objects, overlaps, naive, grid, octree, sweep, two trees.
+  for (const [name, columns] of [
+    ["Without a tree", [2, 3, 5]],
+    ["With a tree", [2, 4, 6, 7]],
+  ] as const) {
+    const chart = page.getByRole("region", { name });
+    const legend = chart.locator("figcaption");
+    await expect(chart.locator("polyline")).toHaveCount(columns.length);
+    for (const line of await chart.locator("polyline").all()) {
+      await expect(line).not.toHaveCSS("stroke", "none");
+    }
+    await chart.getByRole("slider").press("Home");
+    await expect(legend).toContainText("Objects 375");
+    await chart.getByRole("slider").press("End");
+    await expect(legend).toContainText("Objects 24,000");
+    for (const column of columns) {
+      await expect(legend).toContainText(await largest.nth(column).innerText());
+    }
+  }
 });

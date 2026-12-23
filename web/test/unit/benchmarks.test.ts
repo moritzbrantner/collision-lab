@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 
 import contract from "../../../.performance/contract.json";
-import { browserName, workloads } from "../../lib/costs";
+import { browserName, workloads } from "../../lib/benchmarks";
 
 test("the page shows every counted operation and only declared counters", () => {
   expect(workloads.flatMap(({ operations }) => operations)).toEqual(
