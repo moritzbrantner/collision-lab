@@ -1,0 +1,319 @@
+[
+  {
+    "id": "broad-phase-clustered-fixed-density",
+    "samples": [
+      {
+        "dimensions": {
+          "objects": 375
+        },
+        "metrics": {
+          "candidate-pairs": 82,
+          "naive-aabb-tests": 70125,
+          "uniform-grid-aabb-tests": 913,
+          "octree-aabb-tests": 1211,
+          "sweep-and-prune-aabb-tests": 8037,
+          "static-bvh-aabb-tests": 772,
+          "dynamic-aabb-tree-aabb-tests": 1285
+        }
+      },
+      {
+        "dimensions": {
+          "objects": 3000
+        },
+        "metrics": {
+          "candidate-pairs": 656,
+          "naive-aabb-tests": 4498500,
+          "uniform-grid-aabb-tests": 7304,
+          "octree-aabb-tests": 11444,
+          "sweep-and-prune-aabb-tests": 261684,
+          "static-bvh-aabb-tests": 6176,
+          "dynamic-aabb-tree-aabb-tests": 10280
+        }
+      },
+      {
+        "dimensions": {
+          "objects": 10125
+        },
+        "metrics": {
+          "candidate-pairs": 2214,
+          "naive-aabb-tests": 51252750,
+          "uniform-grid-aabb-tests": 24651,
+          "octree-aabb-tests": 58082,
+          "sweep-and-prune-aabb-tests": 1993491,
+          "static-bvh-aabb-tests": 22797,
+          "dynamic-aabb-tree-aabb-tests": 34695
+        }
+      },
+      {
+        "dimensions": {
+          "objects": 24000
+        },
+        "metrics": {
+          "candidate-pairs": 5248,
+          "naive-aabb-tests": 287988000,
+          "uniform-grid-aabb-tests": 58432,
+          "octree-aabb-tests": 243783,
+          "sweep-and-prune-aabb-tests": 8409888,
+          "static-bvh-aabb-tests": 49408,
+          "dynamic-aabb-tree-aabb-tests": 82240
+        }
+      }
+    ]
+  },
+  {
+    "id": "broad-phase-sparse-fixed-density",
+    "samples": [
+      {
+        "dimensions": {
+          "objects": 375
+        },
+        "metrics": {
+          "candidate-pairs": 1,
+          "naive-aabb-tests": 70125,
+          "uniform-grid-aabb-tests": 7,
+          "octree-aabb-tests": 811,
+          "sweep-and-prune-aabb-tests": 1372,
+          "static-bvh-aabb-tests": 179,
+          "dynamic-aabb-tree-aabb-tests": 8
+        }
+      },
+      {
+        "dimensions": {
+          "objects": 3000
+        },
+        "metrics": {
+          "candidate-pairs": 8,
+          "naive-aabb-tests": 4498500,
+          "uniform-grid-aabb-tests": 56,
+          "octree-aabb-tests": 5521,
+          "sweep-and-prune-aabb-tests": 48404,
+          "static-bvh-aabb-tests": 1432,
+          "dynamic-aabb-tree-aabb-tests": 64
+        }
+      },
+      {
+        "dimensions": {
+          "objects": 10125
+        },
+        "metrics": {
+          "candidate-pairs": 27,
+          "naive-aabb-tests": 51252750,
+          "uniform-grid-aabb-tests": 189,
+          "octree-aabb-tests": 18907,
+          "sweep-and-prune-aabb-tests": 373896,
+          "static-bvh-aabb-tests": 5581,
+          "dynamic-aabb-tree-aabb-tests": 216
+        }
+      },
+      {
+        "dimensions": {
+          "objects": 24000
+        },
+        "metrics": {
+          "candidate-pairs": 64,
+          "naive-aabb-tests": 287988000,
+          "uniform-grid-aabb-tests": 448,
+          "octree-aabb-tests": 40528,
+          "sweep-and-prune-aabb-tests": 1584928,
+          "static-bvh-aabb-tests": 11456,
+          "dynamic-aabb-tree-aabb-tests": 512
+        }
+      }
+    ]
+  },
+  {
+    "id": "retained-dynamic-tree-frame-sync",
+    "samples": [
+      {
+        "dimensions": {
+          "objects": 375
+        },
+        "metrics": {
+          "full-builds": 0,
+          "bodies-materialized": 0,
+          "body-updates": 3000,
+          "reinsertions": 300
+        }
+      },
+      {
+        "dimensions": {
+          "objects": 3000
+        },
+        "metrics": {
+          "full-builds": 0,
+          "bodies-materialized": 0,
+          "body-updates": 24000,
+          "reinsertions": 2410
+        }
+      },
+      {
+        "dimensions": {
+          "objects": 10125
+        },
+        "metrics": {
+          "full-builds": 0,
+          "bodies-materialized": 0,
+          "body-updates": 81000,
+          "reinsertions": 8081
+        }
+      }
+    ]
+  },
+  {
+    "id": "shared-flow-field-fixed-goal",
+    "samples": [
+      {
+        "dimensions": {
+          "agents": 1
+        },
+        "metrics": {
+          "planning-builds": 1,
+          "expanded-cells": 641,
+          "follow-lookups": 21
+        }
+      },
+      {
+        "dimensions": {
+          "agents": 2
+        },
+        "metrics": {
+          "planning-builds": 1,
+          "expanded-cells": 641,
+          "follow-lookups": 42
+        }
+      },
+      {
+        "dimensions": {
+          "agents": 4
+        },
+        "metrics": {
+          "planning-builds": 1,
+          "expanded-cells": 641,
+          "follow-lookups": 84
+        }
+      },
+      {
+        "dimensions": {
+          "agents": 8
+        },
+        "metrics": {
+          "planning-builds": 1,
+          "expanded-cells": 641,
+          "follow-lookups": 168
+        }
+      },
+      {
+        "dimensions": {
+          "agents": 16
+        },
+        "metrics": {
+          "planning-builds": 1,
+          "expanded-cells": 641,
+          "follow-lookups": 336
+        }
+      },
+      {
+        "dimensions": {
+          "agents": 32
+        },
+        "metrics": {
+          "planning-builds": 1,
+          "expanded-cells": 641,
+          "follow-lookups": 672
+        }
+      },
+      {
+        "dimensions": {
+          "agents": 64
+        },
+        "metrics": {
+          "planning-builds": 1,
+          "expanded-cells": 641,
+          "follow-lookups": 1344
+        }
+      }
+    ]
+  },
+  {
+    "id": "shared-flow-field-change-rebuild",
+    "samples": [
+      {
+        "dimensions": {
+          "agents": 1
+        },
+        "metrics": {
+          "topology-change-builds": 1,
+          "topology-change-expanded-cells": 640,
+          "goal-change-builds": 1,
+          "goal-change-expanded-cells": 640
+        }
+      },
+      {
+        "dimensions": {
+          "agents": 2
+        },
+        "metrics": {
+          "topology-change-builds": 1,
+          "topology-change-expanded-cells": 640,
+          "goal-change-builds": 1,
+          "goal-change-expanded-cells": 640
+        }
+      },
+      {
+        "dimensions": {
+          "agents": 4
+        },
+        "metrics": {
+          "topology-change-builds": 1,
+          "topology-change-expanded-cells": 640,
+          "goal-change-builds": 1,
+          "goal-change-expanded-cells": 640
+        }
+      },
+      {
+        "dimensions": {
+          "agents": 8
+        },
+        "metrics": {
+          "topology-change-builds": 1,
+          "topology-change-expanded-cells": 640,
+          "goal-change-builds": 1,
+          "goal-change-expanded-cells": 640
+        }
+      },
+      {
+        "dimensions": {
+          "agents": 16
+        },
+        "metrics": {
+          "topology-change-builds": 1,
+          "topology-change-expanded-cells": 640,
+          "goal-change-builds": 1,
+          "goal-change-expanded-cells": 640
+        }
+      },
+      {
+        "dimensions": {
+          "agents": 32
+        },
+        "metrics": {
+          "topology-change-builds": 1,
+          "topology-change-expanded-cells": 640,
+          "goal-change-builds": 1,
+          "goal-change-expanded-cells": 640
+        }
+      },
+      {
+        "dimensions": {
+          "agents": 64
+        },
+        "metrics": {
+          "topology-change-builds": 1,
+          "topology-change-expanded-cells": 640,
+          "goal-change-builds": 1,
+          "goal-change-expanded-cells": 640
+        }
+      }
+    ]
+  }
+]

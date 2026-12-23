@@ -26,6 +26,7 @@
         "tailwindcss": "4.3.5",
         "typescript": "7.1.2",
         "wasm-pack": "0.15.2",
+        "xstate": "5.33.5",
       },
     },
   },
@@ -629,6 +630,8 @@
     "vaul": ["vaul@1.1.2", "", { "dependencies": { "@radix-ui/react-dialog": "^1.1.1" }, "peerDependencies": { "react": "^16.8 || ^17.0 || ^18.0 || ^19.0.0 || ^19.0.0-rc", "react-dom": "^16.8 || ^17.0 || ^18.0 || ^19.0.0 || ^19.0.0-rc" } }, "sha512-ZFkClGpWyI2WUQjdLJ/BaGuV6AVQiJ3uELGk3OYtP+B6yCO7Cmn9vPFXVJkRaGkOJu3m8bQMgtyzNHixULceQA=="],
 
     "wasm-pack": ["wasm-pack@0.15.2", "", { "dependencies": { "tar": "^7.5.3" }, "hasInstallScript": true, "bin": { "wasm-pack": "run.js" } }, "sha512-Yh6K+QdOmFRPCYVA2PXmFSccjyXV1rLAMGJ8sPrQpc6FyDK2Y791UEHPjzWiK5iw3BtM+o5zPFqecnq8jvv1MQ=="],
+
+    "xstate": ["xstate@5.33.5", "", {}, "sha512-i6lL5nZqAUo98TfvOsRETUJS9tlXfcmDuNuyZyNCIR8jIdVorqoMcce5pGyWwA6g2aagtWobCrMsNbd93xgjhg=="],
 
     "yallist": ["yallist@5.0.0", "", {}, "sha512-YgvUTfwqyc7UXVMrB+SImsVYSmTS8X/tSrtdNZMImM+n7+QTriRXyXim0mBrTXNeqzVF0KWGgHPeiyViFFrNDw=="],
 

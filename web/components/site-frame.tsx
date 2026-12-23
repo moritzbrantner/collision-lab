@@ -11,6 +11,7 @@ const pages = [
   { label: "Convex shapes", path: "/convex/" },
   { label: "Scenarios", path: "/scenarios/" },
   { label: "Work counts", path: "/analysis/" },
+  { label: "Costs", path: "/costs/" },
   { label: "CPU and GPU", path: "/compute/" },
   { label: "Renderers", path: "/renderers/" },
 ];

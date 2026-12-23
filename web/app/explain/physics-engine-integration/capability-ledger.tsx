@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import type { parseCapabilityLedger, parseSegmentWork } from "./parse-capability-ledger";
 import styles from "./capability-ledger.module.css";
 
@@ -130,41 +131,51 @@ type Preferences = {
   theme: ReturnType<typeof theme>;
 };
 
-function readPreferences(): Preferences {
-  const params = new URL(window.location.href).searchParams;
-  let savedLocale: string | null = null;
-  let savedTheme: string | null = null;
+type Saved = { locale: string | null; theme: string | null };
+
+function readSaved(): Saved {
   try {
-    savedLocale = localStorage.getItem("physics-lang");
-    savedTheme = localStorage.getItem("physics-theme");
+    return {
+      locale: localStorage.getItem("physics-lang"),
+      theme: localStorage.getItem("physics-theme"),
+    };
   } catch {
-    /* URL preferences still work when browser storage is unavailable. */
+    // The address still works when browser storage is unavailable.
+    return { locale: null, theme: null };
   }
-  return {
-    locale: locale(params.get("physics-lang") ?? savedLocale),
-    theme: theme(params.get("physics-theme") ?? savedTheme),
-  };
 }
 
-export function CapabilityLedger({
-  ledger,
-  segmentWork,
-  sourceRevision,
-}: {
+type Props = {
   ledger: ReturnType<typeof parseCapabilityLedger>;
   segmentWork: ReturnType<typeof parseSegmentWork>;
   sourceRevision: string;
-}) {
-  const [preferences, setPreferences] = useState<Preferences>({
-    locale: "en",
-    theme: "system",
-  });
-  useEffect(() => {
-    const restore = () => setPreferences(readPreferences());
-    restore();
-    window.addEventListener("popstate", restore);
-    return () => window.removeEventListener("popstate", restore);
-  }, []);
+};
+
+export function CapabilityLedger(props: Props) {
+  return (
+    <Suspense fallback={<Ledger {...props} query={new URLSearchParams()} />}>
+      <LinkedLedger {...props} />
+    </Suspense>
+  );
+}
+
+function LinkedLedger(props: Props) {
+  return <Ledger {...props} query={useSearchParams()} />;
+}
+
+function Ledger({
+  ledger,
+  segmentWork,
+  sourceRevision,
+  query,
+}: Props & { query: Pick<URLSearchParams, "get"> }) {
+  const [saved, setSaved] = useState<Saved>({ locale: null, theme: null });
+  useEffect(() => setSaved(readSaved()), []);
+  // A shared address wins over what this browser remembers.
+  const preferences: Preferences = {
+    locale: locale(query.get("physics-lang") ?? saved.locale),
+    theme: theme(query.get("physics-theme") ?? saved.theme),
+  };
   function update(next: Preferences) {
     const url = new URL(window.location.href);
     url.searchParams.set("physics-lang", next.locale);
@@ -176,7 +187,7 @@ export function CapabilityLedger({
     } catch {
       /* The URL remains the shareable source for this view. */
     }
-    setPreferences(next);
+    setSaved(next);
   }
   const copy = messages[preferences.locale];
   const number = new Intl.NumberFormat(preferences.locale, {

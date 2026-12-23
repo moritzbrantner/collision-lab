@@ -8,7 +8,7 @@ A deterministic Rust playground for learning, comparing, and visualizing collisi
 
 The lab is intentionally separate from [`rust-kernels`](https://github.com/moritzbrantner/rust-kernels): reusable algorithms live there; scenarios, instrumentation, semantic interaction policy, comparisons, and visualization live here.
 
-## Four modes
+## Modes
 
 ### Explanation mode
 
@@ -23,6 +23,10 @@ The start page is the full Rust/WASM/Three.js playground, and `/demo/` keeps sho
 ### Analysis mode
 
 `/analysis/` compares deterministic algorithmic work across scene sizes and distributions using Rust/WASM counters rather than browser rendering time.
+
+### Costs
+
+`/costs/` charts the counted work that is committed in `.performance/results.json` and repeats it in the visitor's browser, where every count has to match. Times are shown with the name of the browser.
 
 ### Compute mode
 
@@ -88,7 +92,7 @@ bun run wasm
 bun run dev
 ```
 
-`bun run check` covers formatting, lint, types and the static export. `bun run test:e2e` then uses the exported site in a browser. Rust decides every collision; the web code only draws the result.
+`bun run check` covers formatting, lint, types, unit tests and the static export. `bun run test:e2e` then uses the exported site in a browser, and `bun run test:journeys` walks through it: `web/test/journeys/model.ts` states what a visitor can do and must see, and generated journeys do everything on every page, on a desktop and a phone. Rust decides every collision; the web code only draws the result.
 
 ## Run the 10,000-object experiment
 
@@ -111,6 +115,18 @@ done
 ```
 
 Use `--help` for all parameters.
+
+## Counted work
+
+`src/workloads.rs` and `zombie-arena-3d-wasm/src/work_complexity.rs` hold named, seeded workloads. Every answer is first compared with an oracle, then the work behind it is counted. `.performance/contract.json` sets limits and growth, and `.performance/results.json` holds the exact counts that CI compares.
+
+```bash
+scripts/performance.py check
+scripts/performance.py update          # after an intended change, explained in the pull request
+scripts/performance.py evidence DIR    # Performance Evidence documents
+```
+
+`tests/properties.rs` and `wasm/tests/geometry_properties.rs` check the broad phases, the kept tree, the terrain and the lesson geometry on seeded random input against slower methods written for these tests.
 
 ## Benchmark the native scenarios against Rapier
 

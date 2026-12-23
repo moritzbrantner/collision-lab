@@ -19,3 +19,6 @@ harness = false
 [[bench]]
 name = "temporal_motion"
 harness = false
+
+[dev-dependencies]
+proptest = { version = "1", default-features = false, features = ["std"] }

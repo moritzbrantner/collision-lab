@@ -14,10 +14,24 @@ export default defineConfig({
   expect: { timeout: 5_000 },
   use: { baseURL: url, trace: "retain-on-failure", screenshot: "only-on-failure" },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], channel: "chromium" } },
+    {
+      name: "desktop",
+      testIgnore: "journeys.spec.ts",
+      use: { ...devices["Desktop Chrome"], channel: "chromium" },
+    },
     {
       name: "phone",
       testMatch: "site.spec.ts",
+      use: { ...devices["Pixel 7"], channel: "chromium" },
+    },
+    {
+      name: "journeys",
+      testMatch: "journeys.spec.ts",
+      use: { ...devices["Desktop Chrome"], channel: "chromium" },
+    },
+    {
+      name: "journeys-phone",
+      testMatch: "journeys.spec.ts",
       use: { ...devices["Pixel 7"], channel: "chromium" },
     },
   ],

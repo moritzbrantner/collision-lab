@@ -12,11 +12,9 @@
 //! (and some stricter, exact ones) themselves, so plain `cargo test` catches a
 //! regression to all-pairs work.
 
-use collision_lab::{
-    Algorithm, Config, InteractionConfig, MotionConfig, Scenario, Simulation, generate_scene,
-    run_algorithm,
-};
-use spatial_kernels::{Aabb, Body, BroadPhaseResult};
+use collision_lab::workloads::{MovingScene, TiledScene};
+use collision_lab::{Algorithm, Scenario};
+use spatial_kernels::BroadPhaseResult;
 
 /// One scale point: `(dimensions, metrics)` as `(name, value)` pairs.
 type WorkSample = (Vec<(&'static str, u64)>, Vec<(&'static str, u64)>);
@@ -97,63 +95,6 @@ fn ceil_log2(value: u64) -> u64 {
 // Fixed-density broad-phase family
 // ---------------------------------------------------------------------------
 
-/// Objects in one tile: the existing 3,000-object clustered scene at world
-/// extent 100 has the same density as 375 objects at extent 50.
-const TILE_OBJECTS: usize = 375;
-const TILE_EXTENT: f32 = 50.0;
-/// Distance between tile origins. A tile spans `[-50, 50]` per axis, so a
-/// 125-unit pitch leaves a 25-unit gap (ten 2.5-unit grid cells) between
-/// tiles; no body can overlap a body of another tile.
-const TILE_PITCH: f32 = 125.0;
-/// Tiles per axis at each scale point: 1, 8, 27 and 64 tiles, that is 375,
-/// 3,000, 10,125 and 24,000 objects at constant density.
-const TILES_PER_AXIS: [usize; 4] = [1, 2, 3, 4];
-
-const CELL_SIZE: f32 = 2.5;
-const FAT_MARGIN: f32 = 0.75;
-const HALF_EXTENT: f32 = 0.5;
-const SEED: u64 = 42;
-
-fn tile_config(scenario: Scenario) -> Config {
-    Config {
-        objects: TILE_OBJECTS,
-        cell_size: CELL_SIZE,
-        fat_margin: FAT_MARGIN,
-        seed: SEED,
-        world_extent: TILE_EXTENT,
-        half_extent: HALF_EXTENT,
-        scenario,
-    }
-}
-
-/// Fixed-density scene: `tiles_per_axis³` copies of the same deterministic
-/// tile on a cubic lattice. Replicating one tile keeps the density, the
-/// cluster shape and the per-tile overlap structure identical at every scale,
-/// so an algorithm whose work is local to the neighbourhood of each body must
-/// do exactly proportional work. Scaling a single scene's extent instead would
-/// shrink the cluster surface-to-volume ratio with N and make per-object work
-/// drift upward even for a perfectly local algorithm.
-fn fixed_density_scene(scenario: Scenario, tiles_per_axis: usize) -> Vec<Body> {
-    let tile = generate_scene(tile_config(scenario));
-    let mut bodies = Vec::with_capacity(tile.len() * tiles_per_axis.pow(3));
-    for x in 0..tiles_per_axis {
-        for y in 0..tiles_per_axis {
-            for z in 0..tiles_per_axis {
-                let offset = [x, y, z].map(|index| index as f32 * TILE_PITCH);
-                for body in &tile {
-                    let id = u32::try_from(bodies.len()).expect("scene fits u32 IDs");
-                    let aabb = Aabb {
-                        min: [0, 1, 2].map(|axis| body.aabb.min[axis] + offset[axis]),
-                        max: [0, 1, 2].map(|axis| body.aabb.max[axis] + offset[axis]),
-                    };
-                    bodies.push(Body::new(id, aabb));
-                }
-            }
-        }
-    }
-    bodies
-}
-
 /// Metric name for one algorithm's AABB tests.
 const fn aabb_metric(algorithm: Algorithm) -> &'static str {
     match algorithm {
@@ -170,15 +111,14 @@ const fn aabb_metric(algorithm: Algorithm) -> &'static str {
 /// the naive all-pairs reference is the oracle and every other algorithm must
 /// produce the identical sorted candidate-pair set.
 fn broad_phase_samples(scenario: Scenario) -> Vec<WorkSample> {
-    let config = tile_config(scenario);
-    TILES_PER_AXIS
+    TiledScene::TILES_PER_AXIS
         .into_iter()
         .map(|tiles_per_axis| {
-            let bodies = fixed_density_scene(scenario, tiles_per_axis);
-            let objects = bodies.len() as u64;
+            let scene = TiledScene::new(scenario, tiles_per_axis);
+            let objects = scene.bodies().len() as u64;
             let results: Vec<(Algorithm, BroadPhaseResult)> = Algorithm::ALL
                 .into_iter()
-                .map(|algorithm| (algorithm, run_algorithm(algorithm, config, &bodies)))
+                .map(|algorithm| (algorithm, scene.run(algorithm)))
                 .collect();
             let (_, oracle) = &results[0];
             assert_eq!(results[0].0, Algorithm::Naive);
@@ -322,75 +262,46 @@ fn sparse_fixed_density_broad_phase_work_scales_per_algorithm_contract() {
 // Retained dynamic-tree frame synchronization
 // ---------------------------------------------------------------------------
 
-/// Retained-scene sizes: the single-scene clustered family at the same
-/// density as the existing 3,000-object scenario (`world_extent` = 50·k for
-/// 375·k³ objects).
-const RETAINED_SCALE: [u64; 3] = [1, 2, 3];
-const RETAINED_FRAMES: u64 = 8;
-const DT: f32 = 1.0 / 60.0;
-
 #[test]
 fn retained_dynamic_tree_sync_work_scales_with_moving_bodies_only() {
-    let samples: Vec<WorkSample> = RETAINED_SCALE
+    let samples: Vec<WorkSample> = MovingScene::SCALES
         .into_iter()
-        .map(|k| {
-            let objects = 375 * k * k * k;
-            let mut simulation = Simulation::new(
-                Config {
-                    objects: objects as usize,
-                    cell_size: CELL_SIZE,
-                    fat_margin: FAT_MARGIN,
-                    seed: SEED,
-                    world_extent: 50.0 * k as f32,
-                    half_extent: HALF_EXTENT,
-                    scenario: Scenario::Clustered,
-                },
-                // Every body moves, so each frame changes every body's bounds.
-                MotionConfig {
-                    dynamic_fraction: 1.0,
-                    speed: 8.0,
-                },
-                InteractionConfig::default(),
+        .map(|scale| {
+            let mut scene = MovingScene::new(scale);
+            let objects = scene.simulation().bodies().len() as u64;
+            // Every body moves, so each frame changes every body's bounds.
+            assert_eq!(scene.simulation().counts(), (0, objects as usize));
+            // Preparation performed the one full build.
+            assert_eq!(
+                scene.simulation().retained_broad_phase_stats().full_builds,
+                1
             );
-            assert_eq!(simulation.counts(), (0, objects as usize));
 
-            // Preparation: the first retained query performs the one full build.
-            let prepared = simulation.interactions(Algorithm::DynamicAabbTree);
-            assert_eq!(prepared.work.full_builds, 1);
-
-            let mut full_builds = 0;
-            let mut body_updates = 0;
-            let mut reinsertions = 0;
-            let mut bodies_materialized = 0;
-            for frame in 0..RETAINED_FRAMES {
-                simulation.step(DT);
-                let retained = simulation.interactions(Algorithm::DynamicAabbTree);
+            let work = scene.run(|simulation, retained| {
                 // Correctness first: the retained answer equals a full
                 // snapshot rebuild, which the broad-phase tests above and
                 // tests/retained_broad_phase.rs tie to the all-pairs oracle.
                 let reference = simulation.rebuild_interactions(Algorithm::UniformGrid);
+                let frame = simulation.frame();
                 assert!(retained.work.retained);
                 assert_eq!(
                     retained.broad_phase.pairs, reference.broad_phase.pairs,
                     "frame {frame} at {objects} objects"
                 );
                 assert_eq!(retained.pairs, reference.pairs);
-                full_builds += retained.work.full_builds;
-                body_updates += retained.work.body_updates;
-                reinsertions += retained.work.reinsertions;
-                bodies_materialized += retained.work.bodies_materialized;
-            }
-            let reference = simulation.rebuild_interactions(Algorithm::Naive);
-            let retained = simulation.interactions(Algorithm::DynamicAabbTree);
-            assert_eq!(retained.broad_phase.pairs, reference.broad_phase.pairs);
+                if frame == MovingScene::FRAMES {
+                    let oracle = simulation.rebuild_interactions(Algorithm::Naive);
+                    assert_eq!(retained.broad_phase.pairs, oracle.broad_phase.pairs);
+                }
+            });
 
             (
                 vec![("objects", objects)],
                 vec![
-                    ("full-builds", full_builds),
-                    ("bodies-materialized", bodies_materialized),
-                    ("body-updates", body_updates),
-                    ("reinsertions", reinsertions),
+                    ("full-builds", work.full_builds),
+                    ("bodies-materialized", work.bodies_materialized),
+                    ("body-updates", work.body_updates),
+                    ("reinsertions", work.reinsertions),
                 ],
             )
         })
@@ -411,7 +322,7 @@ fn retained_dynamic_tree_sync_work_scales_with_moving_bodies_only() {
         );
         assert_eq!(
             metric(sample, "body-updates"),
-            objects * RETAINED_FRAMES,
+            objects * MovingScene::FRAMES,
             "every moving body is updated exactly once per frame"
         );
         assert!(metric(sample, "reinsertions") <= metric(sample, "body-updates"));

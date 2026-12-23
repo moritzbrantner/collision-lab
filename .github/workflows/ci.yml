@@ -39,7 +39,7 @@ jobs:
           patterns = {
               "renderer": ["web/**", "wasm/**", "wgpu-wasm/**", "scripts/profile-renderer*.sh", "profiles/runtime-profiler/renderer-*.json", ".github/workflows/renderer-benchmark.yml"],
               "rapier": ["Cargo.toml", "benches/**", "src/**", ".github/workflows/rapier-benchmark.yml"],
-              "pages": ["web/**", "wasm/**", "wgpu-wasm/**", "zombie-arena-wasm/**", "zombie-arena-3d-wasm/**", "zombie-arena-character-wasm/**", "src/**", "Cargo.toml", ".github/workflows/pages.yml"],
+              "pages": ["web/**", "wasm/**", "wgpu-wasm/**", "zombie-arena-wasm/**", "zombie-arena-3d-wasm/**", "zombie-arena-character-wasm/**", "src/**", "Cargo.toml", ".performance/**", ".github/workflows/pages.yml"],
           }
           import json
           skipped = []
@@ -64,7 +64,7 @@ jobs:
       - run: cargo fmt --manifest-path zombie-arena-character-wasm/Cargo.toml -- --check
       - run: cargo clippy --all-targets --all-features -- -D warnings
       - run: cargo test --all-features
-      - run: cargo test --manifest-path wasm/Cargo.toml authored_mesh_bvh
+      - run: cargo test --manifest-path wasm/Cargo.toml
       - run: cargo check --manifest-path wasm/Cargo.toml --target wasm32-unknown-unknown
       - run: cargo clippy --manifest-path wgpu-wasm/Cargo.toml --target wasm32-unknown-unknown -- -D warnings
       - run: cargo clippy --manifest-path zombie-arena-wasm/Cargo.toml --all-targets --all-features -- -D warnings
@@ -77,6 +77,22 @@ jobs:
       - run: cargo test --manifest-path zombie-arena-character-wasm/Cargo.toml --all-features
       - run: cargo check --manifest-path zombie-arena-character-wasm/Cargo.toml --target wasm32-unknown-unknown
       - run: cargo run --release -- --objects 1000 --cell-size 2.5 --seed 42
+
+  counted-work:
+    runs-on: ubuntu-latest
+    env:
+      PERFORMANCE_EVIDENCE_REV: d1ac2e4ee95196787e36982705a6a5b1a2099ffc
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - name: Compare counted work with the committed results
+        run: ./scripts/performance.py check
+      - name: Write and validate performance evidence
+        run: |
+          ./scripts/performance.py evidence "$RUNNER_TEMP/evidence"
+          pipx run check-jsonschema==0.40.0 \
+            --schemafile "https://raw.githubusercontent.com/moritzbrantner/performance-evidence/$PERFORMANCE_EVIDENCE_REV/schema/performance-evidence.schema.json" \
+            "$RUNNER_TEMP"/evidence/*.json
 
   runtime-evidence:
     if: github.event_name == 'pull_request'
@@ -104,11 +120,11 @@ jobs:
   merge-ready:
     name: ${{ github.event_name == 'pull_request' && 'merge-ready' || 'validation-summary' }}
     if: ${{ always() && github.event_name == 'pull_request' }}
-    needs: [rust, runtime-evidence, renderer-benchmark, rapier-benchmark, pages-validation]
+    needs: [rust, counted-work, runtime-evidence, renderer-benchmark, rapier-benchmark, pages-validation]
     runs-on: ubuntu-latest
     steps:
       - uses: moritzbrantner/reusable-workflows/.github/actions/merge-ready@b0f25f241d76af2584dfc9e375084ff5c5cb97da
         with:
           needs: ${{ toJSON(needs) }}
-          required: '["rust", "runtime-evidence", "renderer-benchmark", "rapier-benchmark", "pages-validation"]'
+          required: '["rust", "counted-work", "runtime-evidence", "renderer-benchmark", "rapier-benchmark", "pages-validation"]'
           allow-skipped: ${{ needs.rust.outputs.allow-skipped || '[]' }}
