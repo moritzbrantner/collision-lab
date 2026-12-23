@@ -1,5 +1,11 @@
 "use client";
 
+import { Metric } from "./readouts";
+
+import { Slider } from "@moritzbrantner/ui/components/stable/slider";
+
+import { Button } from "@moritzbrantner/ui/components/stable/button";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import initWasm, { DemoWorld } from "../lib/wasm-pkg/collision_wasm";
@@ -98,29 +104,42 @@ export function StaticBvhExplanation() {
   const maxStep = Math.max(0, (trace?.steps.length ?? 1) - 1);
 
   if (error) {
-    return <div className="rounded-2xl border border-red-900/60 bg-red-950/30 p-6 text-sm text-red-300">{error}</div>;
+    return (
+      <div className="rounded-md border edge-destructive fill-destructive p-6 text-sm tone-destructive">
+        {error}
+      </div>
+    );
   }
   if (!snapshot || !trace || !current || !leftNode || !rightNode) {
-    return <div className="grid min-h-[30rem] place-items-center rounded-3xl border border-zinc-800 bg-zinc-950 text-sm text-zinc-500">Loading the Rust BVH trace…</div>;
+    return (
+      <div className="grid min-h-[30rem] place-items-center rounded-md border border-border bg-card text-sm text-muted-foreground">
+        Loading the Rust BVH trace…
+      </div>
+    );
   }
 
   const decision = decisionCopy(current, leftNode, rightNode);
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
-      <div className="border-b border-zinc-800 p-5 sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-600">Hierarchy lesson · Static BVH</p>
-        <h2 className="mt-2 text-2xl font-semibold text-zinc-100">One failed parent test can eliminate many object pairs.</h2>
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-500">
-          The colored rectangles are the two BVH nodes Rust is comparing now. A node may represent one object or an entire subtree. If the parent bounds are separate, every leaf pair underneath them disappears at once.
+    <section className="overflow-hidden rounded-md border border-border bg-card">
+      <div className="border-b border-border p-5 sm:p-6">
+        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
+          The colored rectangles are the two BVH nodes Rust is comparing now. A node may represent
+          one object or an entire subtree. If the parent bounds are separate, every leaf pair
+          underneath them disappears at once.
         </p>
       </div>
 
       <div className="grid xl:grid-cols-[minmax(0,1fr)_23rem]">
         <div className="p-4 sm:p-6">
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/25 p-2 sm:p-4">
-            <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="Static BVH subtree pruning explanation" className="w-full">
-              <rect width={WIDTH} height={HEIGHT} rx="18" fill="#09090b" />
+          <div className="rounded-md border border-border bg-muted/40 p-2 sm:p-4">
+            <svg
+              viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+              role="img"
+              aria-label="Static BVH subtree pruning explanation"
+              className="w-full"
+            >
+              <rect width={WIDTH} height={HEIGHT} rx="18" fill="var(--background)" />
 
               {snapshot.bodies.map((body) => {
                 const rect = boundsRect(body);
@@ -133,11 +152,24 @@ export function StaticBvhExplanation() {
                       width={rect.width}
                       height={rect.height}
                       rx="8"
-                      fill={isPair && current.overlap ? "#7f1d1d" : "#27272a"}
-                      stroke={isPair ? (current.overlap ? "#fb7185" : "#facc15") : "#a1a1aa"}
+                      fill={isPair && current.overlap ? "var(--tint-red)" : "var(--border)"}
+                      stroke={
+                        isPair
+                          ? current.overlap
+                            ? "var(--chart-2)"
+                            : "var(--chart-5)"
+                          : "var(--muted-foreground)"
+                      }
                       strokeWidth={isPair ? 4 : 2}
                     />
-                    <text x={rect.x + rect.width / 2} y={rect.y + rect.height / 2 + 6} textAnchor="middle" fill="#fafafa" fontSize="18" fontWeight="700">
+                    <text
+                      x={rect.x + rect.width / 2}
+                      y={rect.y + rect.height / 2 + 6}
+                      textAnchor="middle"
+                      fill="var(--foreground)"
+                      fontSize="18"
+                      fontWeight="700"
+                    >
                       {label(body.id)}
                     </text>
                   </g>
@@ -148,51 +180,91 @@ export function StaticBvhExplanation() {
               <NodeOverlay node={rightNode} side="right" kind={current.kind} />
 
               <g transform="translate(46 28)">
-                <rect width="250" height="44" rx="10" fill="#18181b" stroke={kindColor(current.kind)} />
-                <text x="14" y="27" fill="#e4e4e7" fontSize="14" fontWeight="700">
-                  {kindLabel(current.kind)} · {current.potentialPairs} possible pair{current.potentialPairs === 1 ? "" : "s"}
+                <rect
+                  width="250"
+                  height="44"
+                  rx="10"
+                  fill="var(--card)"
+                  stroke={kindColor(current.kind)}
+                />
+                <text x="14" y="27" fill="var(--foreground)" fontSize="14" fontWeight="700">
+                  {kindLabel(current.kind)}, {current.potentialPairs} possible pair
+                  {current.potentialPairs === 1 ? "" : "s"}
                 </text>
               </g>
-              <text x={PADDING} y={HEIGHT - 16} fill="#52525b" fontSize="12">
-                2D projection of the actual 3D AABBs · node membership and traversal come from Rust
+              <text x={PADDING} y={HEIGHT - 16} fill="var(--muted-foreground)" fontSize="12">
+                2D projection of the actual 3D AABBs, node membership and traversal come from Rust
               </text>
             </svg>
           </div>
         </div>
 
-        <aside className="border-t border-zinc-800 p-5 xl:border-l xl:border-t-0">
+        <aside className="border-t border-border p-5 xl:border-l xl:border-t-0">
           <div className="flex items-baseline justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-600">Traversal step</p>
-              <h3 className="mt-2 text-xl font-semibold text-zinc-100">{decision.title}</h3>
+              <h3 className="text-xl font-semibold text-foreground">{decision.title}</h3>
             </div>
-            <span className="font-mono text-xs text-zinc-600">{stepIndex + 1}/{trace.steps.length}</span>
+            <span className="font-mono text-xs text-muted-foreground">
+              {stepIndex + 1}/{trace.steps.length}
+            </span>
           </div>
-          <p className="mt-3 text-sm leading-6 text-zinc-400">{decision.body}</p>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">{decision.body}</p>
 
-          <div className={`mt-5 rounded-xl border p-4 ${current.kind === "pruned" ? "border-orange-800/60 bg-orange-950/20" : "border-zinc-800 bg-zinc-900/50"}`}>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-600">What this step saves</p>
-            <p className="mt-2 text-sm leading-6 text-zinc-200">{decision.notice}</p>
+          <div
+            className={`mt-5 rounded-md border p-4 ${current.kind === "pruned" ? "edge-orange fill-orange" : "border-border bg-muted/40"}`}
+          >
+            <p className="text-xs font-semibold text-muted-foreground">What this step saves</p>
+            <p className="mt-2 text-sm leading-6 text-foreground">{decision.notice}</p>
           </div>
 
-          <input type="range" min={0} max={maxStep} value={Math.min(stepIndex, maxStep)} onChange={(event) => setStepIndex(Number(event.target.value))} className="mt-6 w-full accent-zinc-100" />
+          <Slider
+            thumbAriaLabel="Step"
+            min={0}
+            max={maxStep}
+            step={1}
+            value={[Math.min(stepIndex, maxStep)]}
+            onValueChange={([next]) => setStepIndex(next ?? 0)}
+            className="mt-6 w-full"
+          />
           <div className="mt-3 grid grid-cols-3 gap-2">
-            <button type="button" onClick={() => setStepIndex(0)} disabled={stepIndex === 0} className="rounded-lg border border-zinc-700 px-3 py-2 text-xs font-semibold text-zinc-300 disabled:opacity-30">Reset</button>
-            <button type="button" onClick={() => setStepIndex((value) => Math.max(0, value - 1))} disabled={stepIndex === 0} className="rounded-lg border border-zinc-700 px-3 py-2 text-xs font-semibold text-zinc-300 disabled:opacity-30">← Previous</button>
-            <button type="button" onClick={() => setStepIndex((value) => Math.min(maxStep, value + 1))} disabled={stepIndex >= maxStep} className="rounded-lg border border-zinc-700 px-3 py-2 text-xs font-semibold text-zinc-300 disabled:opacity-30">Next →</button>
+            <Button
+              size="sm"
+              onClick={() => setStepIndex(0)}
+              disabled={stepIndex === 0}
+              variant="outline"
+            >
+              Reset
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => setStepIndex((value) => Math.max(0, value - 1))}
+              disabled={stepIndex === 0}
+              variant="outline"
+            >
+              ← Previous
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => setStepIndex((value) => Math.min(maxStep, value + 1))}
+              disabled={stepIndex >= maxStep}
+              variant="outline"
+            >
+              Next →
+            </Button>
           </div>
 
-          <div className="mt-6 grid grid-cols-2 gap-2">
-            <Fact label="Objects" value={OBJECTS} />
-            <Fact label="Possible pairs" value={trace.representedPairs} />
-            <Fact label="Exact leaf tests" value={trace.aabbTests} />
-            <Fact label="Pairs pruned" value={trace.prunedPotentialPairs} />
-            <Fact label="Node-pair visits" value={trace.nodePairVisits} />
-            <Fact label="Tree nodes" value={trace.nodes.length} />
+          <div className="mt-6 grid grid-cols-2 gap-x-6">
+            <Metric label="Objects" value={OBJECTS} />
+            <Metric label="Possible pairs" value={trace.representedPairs} />
+            <Metric label="Exact leaf tests" value={trace.aabbTests} />
+            <Metric label="Pairs pruned" value={trace.prunedPotentialPairs} />
+            <Metric label="Node-pair visits" value={trace.nodePairVisits} />
+            <Metric label="Tree nodes" value={trace.nodes.length} />
           </div>
 
-          <p className="mt-5 text-xs leading-5 text-zinc-600">
-            Accounting invariant: every possible object pair is represented exactly once, either by a leaf test or by an ancestor prune.
+          <p className="mt-5 text-xs leading-5 text-muted-foreground">
+            Accounting invariant: every possible object pair is represented exactly once, either by
+            a leaf test or by an ancestor prune.
           </p>
         </aside>
       </div>
@@ -200,15 +272,43 @@ export function StaticBvhExplanation() {
   );
 }
 
-function NodeOverlay({ node, side, kind }: { node: BvhNode; side: "left" | "right"; kind: BvhStep["kind"] }) {
+function NodeOverlay({
+  node,
+  side,
+  kind,
+}: {
+  node: BvhNode;
+  side: "left" | "right";
+  kind: BvhStep["kind"];
+}) {
   const rect = boundsRect(node.bounds);
-  const color = kind === "pruned" ? "#fb923c" : side === "left" ? "#22d3ee" : "#c084fc";
+  const color =
+    kind === "pruned" ? "var(--chart-8)" : side === "left" ? "var(--chart-4)" : "var(--chart-1)";
   return (
     <g>
-      <rect x={rect.x} y={rect.y} width={rect.width} height={rect.height} rx="12" fill={color} fillOpacity={kind === "pruned" ? 0.09 : 0.06} stroke={color} strokeWidth="4" strokeDasharray={node.body === null ? "10 6" : undefined} />
-      <rect x={rect.x + 5} y={rect.y + 5} width="92" height="26" rx="7" fill="#09090b" fillOpacity="0.9" />
+      <rect
+        x={rect.x}
+        y={rect.y}
+        width={rect.width}
+        height={rect.height}
+        rx="12"
+        fill={color}
+        fillOpacity={kind === "pruned" ? 0.09 : 0.06}
+        stroke={color}
+        strokeWidth="4"
+        strokeDasharray={node.body === null ? "10 6" : undefined}
+      />
+      <rect
+        x={rect.x + 5}
+        y={rect.y + 5}
+        width="92"
+        height="26"
+        rx="7"
+        fill="var(--background)"
+        fillOpacity="0.9"
+      />
       <text x={rect.x + 12} y={rect.y + 23} fill={color} fontSize="12" fontWeight="700">
-        {side} · {node.leafCount} leaf{node.leafCount === 1 ? "" : "s"}
+        {side}, {node.leafCount} leaf{node.leafCount === 1 ? "" : "s"}
       </text>
     </g>
   );
@@ -225,24 +325,20 @@ function decisionCopy(step: BvhStep, left: BvhNode, right: BvhNode) {
   if (step.kind === "leaf-test") {
     return {
       title: step.overlap ? "Exact leaf pair overlaps" : "Exact leaf pair is separate",
-      body: step.pair ? `Both nodes are leaves, so the hierarchy can prune no further. Rust finally performs the exact AABB test for ${pairLabel(step.pair)}.` : "Both nodes are leaves, so Rust performs the exact AABB test.",
-      notice: step.overlap ? "This pair becomes a broad-phase overlap." : "One exact AABB test was necessary, but it produces no overlap.",
+      body: step.pair
+        ? `Both nodes are leaves, so the hierarchy can prune no further. Rust finally performs the exact AABB test for ${pairLabel(step.pair)}.`
+        : "Both nodes are leaves, so Rust performs the exact AABB test.",
+      notice: step.overlap
+        ? "This pair becomes a broad-phase overlap."
+        : "One exact AABB test was necessary, but it produces no overlap.",
     };
   }
   return {
     title: "Parent bounds overlap",
     body: `These node bounds overlap. The BVH cannot reject the ${step.potentialPairs} leaf pair${step.potentialPairs === 1 ? "" : "s"} represented here, so traversal descends toward smaller child bounds.`,
-    notice: "No exact object test happens at this step. Hierarchy tests are cheap gates whose job is to decide whether deeper work is necessary.",
+    notice:
+      "No exact object test happens at this step. Hierarchy tests are cheap gates whose job is to decide whether deeper work is necessary.",
   };
-}
-
-function Fact({ label: factLabel, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-3">
-      <div className="text-[10px] font-semibold uppercase tracking-wide text-zinc-600">{factLabel}</div>
-      <div className="mt-1 font-mono text-sm text-zinc-200">{value.toLocaleString()}</div>
-    </div>
-  );
 }
 
 function boundsRect(bounds: Bounds) {
@@ -273,9 +369,9 @@ function pairLabel(pair: Pair) {
   return `${label(pair[0])} ↔ ${label(pair[1])}`;
 }
 function kindColor(kind: BvhStep["kind"]) {
-  if (kind === "pruned") return "#fb923c";
-  if (kind === "leaf-test") return "#facc15";
-  return "#67e8f9";
+  if (kind === "pruned") return "var(--chart-8)";
+  if (kind === "leaf-test") return "var(--chart-5)";
+  return "var(--chart-4)";
 }
 function kindLabel(kind: BvhStep["kind"]) {
   if (kind === "pruned") return "PRUNE";

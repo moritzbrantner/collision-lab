@@ -308,19 +308,71 @@ export async function createWebGpuGridRunner(): Promise<WebGpuGridRunner> {
 
       const workgroups = Math.ceil(objectCount / WORKGROUP_SIZE);
       if (workgroups > device.limits.maxComputeWorkgroupsPerDimension) {
-        throw new Error("The object count exceeds this device's compute-workgroup dimension limit.");
+        throw new Error(
+          "The object count exceeds this device's compute-workgroup dimension limit.",
+        );
       }
 
-      const inputBuffer = createBuffer(device, "grid AABBs", inputBytes, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST);
-      const rangesBuffer = createBuffer(device, "grid cell ranges", rangesBytes, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST);
-      const headsBuffer = createBuffer(device, "grid cell heads", headsBytes, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST);
-      const membershipsBuffer = createBuffer(device, "grid memberships", membershipsBytes, GPUBufferUsage.STORAGE);
-      const testedBuffer = createBuffer(device, "grid tested pairs", bitsetBytes, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST);
-      const outputBuffer = createBuffer(device, "grid overlap bitset", bitsetBytes, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST);
-      const statsBuffer = createBuffer(device, "grid stats", 16, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST);
-      const paramsBuffer = createBuffer(device, "grid params", 48, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST);
-      const outputReadback = createBuffer(device, "grid overlap readback", bitsetBytes, GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ);
-      const statsReadback = createBuffer(device, "grid stats readback", 16, GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ);
+      const inputBuffer = createBuffer(
+        device,
+        "grid AABBs",
+        inputBytes,
+        GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+      );
+      const rangesBuffer = createBuffer(
+        device,
+        "grid cell ranges",
+        rangesBytes,
+        GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+      );
+      const headsBuffer = createBuffer(
+        device,
+        "grid cell heads",
+        headsBytes,
+        GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+      );
+      const membershipsBuffer = createBuffer(
+        device,
+        "grid memberships",
+        membershipsBytes,
+        GPUBufferUsage.STORAGE,
+      );
+      const testedBuffer = createBuffer(
+        device,
+        "grid tested pairs",
+        bitsetBytes,
+        GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+      );
+      const outputBuffer = createBuffer(
+        device,
+        "grid overlap bitset",
+        bitsetBytes,
+        GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
+      );
+      const statsBuffer = createBuffer(
+        device,
+        "grid stats",
+        16,
+        GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
+      );
+      const paramsBuffer = createBuffer(
+        device,
+        "grid params",
+        48,
+        GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+      );
+      const outputReadback = createBuffer(
+        device,
+        "grid overlap readback",
+        bitsetBytes,
+        GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+      );
+      const statsReadback = createBuffer(
+        device,
+        "grid stats readback",
+        16,
+        GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+      );
 
       const params = buildParamsBuffer(objectCount, wordCount, layout);
       device.queue.writeBuffer(inputBuffer, 0, aabbs);
@@ -358,8 +410,18 @@ export async function createWebGpuGridRunner(): Promise<WebGpuGridRunner> {
       let queryReadbackBuffer: GPUBuffer | null = null;
       if (timestampSupported) {
         querySet = device.createQuerySet({ type: "timestamp", count: 4 });
-        queryResolveBuffer = createBuffer(device, "grid timestamps", 32, GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC);
-        queryReadbackBuffer = createBuffer(device, "grid timestamp readback", 32, GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ);
+        queryResolveBuffer = createBuffer(
+          device,
+          "grid timestamps",
+          32,
+          GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC,
+        );
+        queryReadbackBuffer = createBuffer(
+          device,
+          "grid timestamp readback",
+          32,
+          GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+        );
       }
       const prepareUploadMs = performance.now() - prepareStarted;
 
@@ -447,7 +509,9 @@ export async function createWebGpuGridRunner(): Promise<WebGpuGridRunner> {
         queryReadbackBuffer?.unmap();
 
         if (overflow !== 0) {
-          throw new Error("The WebGPU uniform-grid pipeline exceeded a validated buffer or index bound.");
+          throw new Error(
+            "The WebGPU uniform-grid pipeline exceeded a validated buffer or index bound.",
+          );
         }
         if (memberships !== layout.membershipCapacity) {
           throw new Error(
@@ -503,11 +567,7 @@ async function assertShaderCompiles(module: GPUShaderModule, label: string) {
   }
 }
 
-function validateInputs(
-  aabbs: Float32Array<ArrayBuffer>,
-  objectCount: number,
-  cellSize: number,
-) {
+function validateInputs(aabbs: Float32Array<ArrayBuffer>, objectCount: number, cellSize: number) {
   if (!Number.isInteger(objectCount) || objectCount < 1 || objectCount > MAX_OBJECTS) {
     throw new Error(`The current GPU grid supports 1 to ${MAX_OBJECTS.toLocaleString()} objects.`);
   }
@@ -525,8 +585,16 @@ function buildGridLayout(
   cellSize: number,
 ): GridLayout {
   const ranges = new Int32Array(objectCount * 8);
-  const origin: [number, number, number] = [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER];
-  const maximum: [number, number, number] = [Number.MIN_SAFE_INTEGER, Number.MIN_SAFE_INTEGER, Number.MIN_SAFE_INTEGER];
+  const origin: [number, number, number] = [
+    Number.MAX_SAFE_INTEGER,
+    Number.MAX_SAFE_INTEGER,
+    Number.MAX_SAFE_INTEGER,
+  ];
+  const maximum: [number, number, number] = [
+    Number.MIN_SAFE_INTEGER,
+    Number.MIN_SAFE_INTEGER,
+    Number.MIN_SAFE_INTEGER,
+  ];
   let membershipCapacity = 0;
 
   for (let body = 0; body < objectCount; body += 1) {

@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-test("authored triangle BVH teaches work counts and reference parity across inputs", async ({ page }) => {
-  await page.goto("/explain/");
+test("authored triangle BVH teaches work counts and reference parity across inputs", async ({
+  page,
+}) => {
+  await page.goto("explain/");
   const lesson = page.getByTestId("authored-mesh-bvh-lesson");
   await expect(lesson.getByText("Reference parity verified")).toBeVisible();
   await expect(lesson.getByText("168 tests")).toBeVisible();

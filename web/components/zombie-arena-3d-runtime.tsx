@@ -47,7 +47,7 @@ export function ZombieArena3dRuntime() {
 
   if (error) {
     return (
-      <section className="rounded-3xl border border-red-900/60 bg-red-950/25 p-6 text-sm text-red-300">
+      <section className="rounded-md border edge-destructive fill-destructive p-6 text-sm tone-destructive">
         Zombie Arena 3D runtime could not start: {error}
       </section>
     );
@@ -55,7 +55,7 @@ export function ZombieArena3dRuntime() {
 
   if (!ready) {
     return (
-      <section className="grid min-h-[36rem] place-items-center rounded-3xl border border-zinc-800 bg-zinc-950 text-sm text-zinc-500">
+      <section className="grid min-h-[36rem] place-items-center rounded-md border border-border bg-card text-sm text-muted-foreground">
         Loading the shared deterministic Rust/WASM runtime…
       </section>
     );

@@ -1,5 +1,10 @@
 "use client";
 
+import { Metric } from "./readouts";
+
+import { Button } from "@moritzbrantner/ui/components/stable/button";
+import { NativeSelect } from "@moritzbrantner/ui/components/stable/native-select";
+
 import { useEffect, useMemo, useState } from "react";
 
 import initZombie3dWasm, {
@@ -86,50 +91,45 @@ export function ZombieArena3dNavigationComparison() {
   }, [results]);
 
   return (
-    <section className="mt-8 overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
-      <div className="border-b border-zinc-800 p-5 sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-600">
-          Navigation experiment · same Rust/WASM world
+    <section className="mt-8 overflow-hidden rounded-md border border-border bg-card">
+      <div className="border-b border-border p-5 sm:p-6">
+        <p className="text-xs font-semibold text-muted-foreground">
+          Navigation experiment, same Rust/WASM world
         </p>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-5">
           <div className="max-w-3xl">
-            <h2 className="text-2xl font-semibold text-zinc-100">
-              Per-agent A* vs one shared flow field
-            </h2>
-            <p className="mt-3 text-sm leading-6 text-zinc-500">
-              Both runs use the same seed, fixed timestep, stationary player, obstacle field, broad phase, zombie spawning, and local separation. Only the global navigation mode changes. Planning counters are deterministic; browser runtime is observational.
+            <h2 className="text-lg font-semibold">One path per zombie or one field for all</h2>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
+              Both runs use the same seed, fixed timestep, stationary player, obstacle field, broad
+              phase, zombie spawning, and local separation. Only the global navigation mode changes.
+              Planning counters are deterministic; browser runtime is observational.
             </p>
           </div>
           <div className="flex flex-wrap items-end gap-2">
-            <label className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-600">
+            <label className="text-xs font-semibold text-muted-foreground">
               Simulated frames
-              <select
+              <NativeSelect
                 value={frames}
                 disabled={running}
                 onChange={(event) => setFrames(Number(event.target.value))}
-                className="mt-2 block rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-medium normal-case tracking-normal text-zinc-200 outline-none focus:border-zinc-500 disabled:opacity-50"
+                className="mt-2"
               >
                 {FRAME_OPTIONS.map((value) => (
                   <option key={value} value={value}>
-                    {value} · {(value / 60).toFixed(0)} s
+                    {value}, {(value / 60).toFixed(0)} s
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
-            <button
-              type="button"
-              onClick={run}
-              disabled={!ready || running}
-              className="min-h-11 rounded-xl bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
-            >
+            <Button size="sm" onClick={run} disabled={!ready || running}>
               {running ? "Running…" : ready ? "Run comparison" : "Loading WASM…"}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
 
       {error && (
-        <div className="border-b border-red-900/50 bg-red-950/20 px-5 py-4 text-sm text-red-300 sm:px-6">
+        <div className="border-b edge-destructive fill-destructive px-5 py-4 text-sm tone-destructive sm:px-6">
           Comparison failed: {error}
         </div>
       )}
@@ -142,23 +142,26 @@ export function ZombieArena3dNavigationComparison() {
                 <ResultCard key={result.mode} result={result} />
               ))}
             </div>
-            <div className="mt-5 rounded-2xl border border-zinc-800 bg-zinc-900/35 p-4 text-sm leading-6 text-zinc-400">
+            <div className="mt-5 rounded-md border border-border bg-muted/40 p-4 text-sm leading-6 text-muted-foreground">
               {expansionRatio === null ? (
                 <p>No expansion ratio is available for this run.</p>
               ) : (
                 <p>
                   The shared flow field expanded{" "}
-                  <span className="font-mono font-semibold text-zinc-200">
+                  <span className="font-mono font-semibold text-foreground">
                     {(expansionRatio * 100).toFixed(1)}%
                   </span>{" "}
-                  as many navigation cells as all A* replans combined in this deterministic workload. It pays for a whole reachable cost field when rebuilt, then every zombie follows that shared result until the goal cell or obstacles change.
+                  as many navigation cells as all A* replans combined in this deterministic
+                  workload. It pays for a whole reachable cost field when rebuilt, then every zombie
+                  follows that shared result until the goal cell or obstacles change.
                 </p>
               )}
             </div>
           </>
         ) : (
-          <div className="grid min-h-44 place-items-center rounded-2xl border border-dashed border-zinc-800 px-6 text-center text-sm leading-6 text-zinc-600">
-            Run the experiment to compare deterministic planning work. The playable arena above continues to use A* by default.
+          <div className="grid min-h-44 place-items-center rounded-md border border-dashed border-border px-6 text-center text-sm leading-6 text-muted-foreground">
+            Run the experiment to compare deterministic planning work. The playable arena above
+            continues to use A* by default.
           </div>
         )}
       </div>
@@ -167,17 +170,20 @@ export function ZombieArena3dNavigationComparison() {
 }
 
 function ResultCard({ result }: { result: BenchmarkResult }) {
-  const title = result.mode === "astar" ? "A* · per zombie" : "Flow field · shared";
+  const title = result.mode === "astar" ? "A*, per zombie" : "Flow field, shared";
   return (
-    <article className="rounded-2xl border border-zinc-800 bg-zinc-900/35 p-5">
+    <article className="rounded-md border border-border bg-muted/40 p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-semibold text-zinc-100">{title}</h3>
-        <span className="rounded-full border border-zinc-700 px-2.5 py-1 font-mono text-xs text-zinc-400">
+        <h3 className="font-semibold text-foreground">{title}</h3>
+        <span className="rounded-full border border-border px-2.5 py-1 font-mono text-xs text-muted-foreground">
           {result.frames} frames
         </span>
       </div>
       <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-3">
-        <Metric label={result.mode === "astar" ? "replans" : "field builds"} value={result.planningBuilds} />
+        <Metric
+          label={result.mode === "astar" ? "replans" : "field builds"}
+          value={result.planningBuilds}
+        />
         <Metric label="cells expanded" value={result.expandedCells} />
         <Metric label="follower steps" value={result.followerSteps} />
         <Metric label="steering adjustments" value={result.steeringAdjustments} />
@@ -185,19 +191,6 @@ function ResultCard({ result }: { result: BenchmarkResult }) {
         <Metric label="browser time" value={`${result.elapsedMs.toFixed(1)} ms`} />
       </dl>
     </article>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: number | string }) {
-  return (
-    <div>
-      <dt className="text-[10px] font-semibold uppercase tracking-[0.13em] text-zinc-600">
-        {label}
-      </dt>
-      <dd className="mt-1 font-mono text-sm font-semibold text-zinc-200">
-        {typeof value === "number" ? value.toLocaleString() : value}
-      </dd>
-    </div>
   );
 }
 
@@ -213,9 +206,7 @@ function benchmark(mode: NavigationMode, frames: number): BenchmarkResult {
     parseSnapshot(world.set_navigation_mode(mode));
     const started = performance.now();
     for (let frame = 0; frame < frames; frame += 1) {
-      const snapshot = parseSnapshot(
-        world.step_json(0, 0, 0, -0.04, -1, false, false),
-      );
+      const snapshot = parseSnapshot(world.step_json(0, 0, 0, -0.04, -1, false, false));
       if (mode === "astar") {
         planningBuilds += snapshot.stats.pathReplans;
         expandedCells += snapshot.stats.pathExpanded;

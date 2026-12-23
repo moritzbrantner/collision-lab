@@ -29,12 +29,7 @@ function integer(value: unknown): number {
 }
 
 function shape(value: unknown) {
-  if (
-    value === "sphere" ||
-    value === "box" ||
-    value === "capsule" ||
-    value === "wedge"
-  ) {
+  if (value === "sphere" || value === "box" || value === "capsule" || value === "wedge") {
     return value;
   }
   throw new Error("Unknown engine shape");
@@ -44,19 +39,13 @@ function shape(value: unknown) {
 export function parseCapabilityLedger(json: string) {
   const raw: unknown = JSON.parse(json);
   const data = record(raw);
-  if (
-    data.schemaVersion !== 1 ||
-    data.world !== "approximate::World" ||
-    data.scalar !== "f32"
-  ) {
+  if (data.schemaVersion !== 1 || data.world !== "approximate::World" || data.scalar !== "f32") {
     throw new Error("Unsupported engine capability schema");
   }
-  const capabilities = Object.entries(record(data.capabilities)).map(
-    ([key, value]) => ({
-      key,
-      status: text(value),
-    }),
-  );
+  const capabilities = Object.entries(record(data.capabilities)).map(([key, value]) => ({
+    key,
+    status: text(value),
+  }));
   const required = [
     "bounds",
     "sweptBounds",
@@ -75,22 +64,15 @@ export function parseCapabilityLedger(json: string) {
     "rotationCcd",
     "chronologicalImpactResponse",
   ];
-  if (
-    required.some((key) => !capabilities.some((entry) => entry.key === key))
-  ) {
+  if (required.some((key) => !capabilities.some((entry) => entry.key === key))) {
     throw new Error("Incomplete engine capabilities");
   }
-  const validation = Object.entries(record(data.validation)).map(
-    ([key, value]) => {
-      if (
-        typeof value !== "boolean" &&
-        (typeof value !== "number" || !Number.isFinite(value))
-      ) {
-        throw new Error("Invalid engine validation rule");
-      }
-      return { key, value };
-    },
-  );
+  const validation = Object.entries(record(data.validation)).map(([key, value]) => {
+    if (typeof value !== "boolean" && (typeof value !== "number" || !Number.isFinite(value))) {
+      throw new Error("Invalid engine validation rule");
+    }
+    return { key, value };
+  });
   const requiredValidation = [
     "finiteValuesRequired",
     "positiveDimensionMinimum",
@@ -100,11 +82,7 @@ export function parseCapabilityLedger(json: string) {
     "positiveMassMinimum",
     "massMaximumExclusive",
   ];
-  if (
-    requiredValidation.some(
-      (key) => !validation.some((entry) => entry.key === key),
-    )
-  ) {
+  if (requiredValidation.some((key) => !validation.some((entry) => entry.key === key))) {
     throw new Error("Incomplete engine validation rules");
   }
   const workCounters = array(data.workCounters).map(text);
@@ -119,18 +97,12 @@ export function parseCapabilityLedger(json: string) {
       collapsedSkeleton: item.collapsedSkeleton,
     };
   });
-  if (
-    shapes.length !== 4 ||
-    new Set(shapes.map((item) => item.kind)).size !== 4
-  ) {
+  if (shapes.length !== 4 || new Set(shapes.map((item) => item.kind)).size !== 4) {
     throw new Error("Incomplete engine shape matrix");
   }
   const pairs = array(data.pairs).map((value, index) => {
     const item = record(value);
-    if (
-      integer(item.dispatchIndex) !== index ||
-      integer(item.manifoldPointLimit) === 0
-    ) {
+    if (integer(item.dispatchIndex) !== index || integer(item.manifoldPointLimit) === 0) {
       throw new Error("Invalid engine dispatch cell");
     }
     return {
@@ -144,11 +116,8 @@ export function parseCapabilityLedger(json: string) {
       referenceAcceptance: text(item.referenceAcceptance),
     };
   });
-  const keys = new Set(
-    pairs.map((pair) => [pair.left, pair.right].sort().join(":")),
-  );
-  if (pairs.length !== 10 || keys.size !== 10)
-    throw new Error("Incomplete engine pair matrix");
+  const keys = new Set(pairs.map((pair) => [pair.left, pair.right].sort().join(":")));
+  if (pairs.length !== 10 || keys.size !== 10) throw new Error("Incomplete engine pair matrix");
   return {
     world: data.world,
     scalar: data.scalar,
@@ -166,8 +135,7 @@ export function parseCapabilityLedger(json: string) {
 export function parseSegmentWork(json: string) {
   const raw: unknown = JSON.parse(json);
   const data = record(raw);
-  if (data.source !== "physics-engine")
-    throw new Error("Invalid engine report source");
+  if (data.source !== "physics-engine") throw new Error("Invalid engine report source");
   const pairs = array(data.pairs).map((value) => {
     const item = record(value);
     return {
@@ -177,10 +145,7 @@ export function parseSegmentWork(json: string) {
       features: integer(item.primitiveSegmentFeatureTests),
     };
   });
-  const keys = new Set(
-    pairs.map((pair) => [pair.left, pair.right].sort().join(":")),
-  );
-  if (pairs.length !== 10 || keys.size !== 10)
-    throw new Error("Incomplete engine work matrix");
+  const keys = new Set(pairs.map((pair) => [pair.left, pair.right].sort().join(":")));
+  if (pairs.length !== 10 || keys.size !== 10) throw new Error("Incomplete engine work matrix");
   return pairs;
 }

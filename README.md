@@ -18,7 +18,7 @@ The web layer does not reimplement collision decisions. It obtains overlap resul
 
 ### Experiment mode
 
-`/demo/` is the full Rust/WASM/Three.js laboratory. It supports deterministic moving scenes, static and dynamic bodies, solid and sensor interactions, a live world-level interaction matrix, broad-phase metrics, and paused execution traces.
+The start page is the full Rust/WASM/Three.js playground, and `/demo/` keeps showing it for existing links. It supports deterministic moving scenes, static and dynamic bodies, solid and sensor interactions, a live world-level interaction matrix, broad-phase metrics, and paused execution traces.
 
 ### Analysis mode
 
@@ -79,9 +79,7 @@ Focused checks: `cargo test --manifest-path wasm/Cargo.toml authored_mesh_bvh` a
 
 ## Website development
 
-The `web/` application is a statically exported Next.js site for GitHub Pages.
-
-Run it locally with Bun:
+`web/` uses the stack shared by all labs: a Next.js static export with React, TypeScript, Tailwind 4 and `@moritzbrantner/ui`, and Bun for installs and scripts. The shared frame is described in [project sites](https://github.com/moritzbrantner/ui/blob/main/docs/project-sites.md).
 
 ```bash
 cd web
@@ -89,6 +87,8 @@ bun install
 bun run wasm
 bun run dev
 ```
+
+`bun run check` covers formatting, lint, types and the static export. `bun run test:e2e` then uses the exported site in a browser. Rust decides every collision; the web code only draws the result.
 
 ## Run the 10,000-object experiment
 

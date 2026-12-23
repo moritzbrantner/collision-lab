@@ -1,11 +1,10 @@
 "use client";
 
+import { Metric, RangeControl } from "./readouts";
+
 import { useEffect, useState } from "react";
 
-import initWasm, {
-  aabb_aabb_json,
-  sphere_sphere_json,
-} from "../lib/wasm-pkg/collision_wasm";
+import initWasm, { aabb_aabb_json, sphere_sphere_json } from "../lib/wasm-pkg/collision_wasm";
 
 type SphereRelation = {
   left: { center: [number, number, number]; radius: number };
@@ -71,16 +70,7 @@ export function AnalyticalPrimitivesExplanation() {
     try {
       setSphereRelation(
         JSON.parse(
-          sphere_sphere_json(
-            SPHERE_A.x,
-            SPHERE_A.y,
-            0,
-            SPHERE_A.radius,
-            sphereX,
-            sphereY,
-            0,
-            1,
-          ),
+          sphere_sphere_json(SPHERE_A.x, SPHERE_A.y, 0, SPHERE_A.radius, sphereX, sphereY, 0, 1),
         ) as SphereRelation,
       );
       setError(null);
@@ -118,32 +108,29 @@ export function AnalyticalPrimitivesExplanation() {
 
   if (error) {
     return (
-      <div className="rounded-2xl border border-red-900/60 bg-red-950/30 p-6 text-sm text-red-300">
+      <div className="rounded-md border edge-destructive fill-destructive p-6 text-sm tone-destructive">
         {error}
       </div>
     );
   }
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
-      <div className="border-b border-zinc-800 p-5 sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-600">
-          Narrow phase · Analytical primitives
-        </p>
-        <h2 className="mt-2 text-2xl font-semibold text-zinc-100">
-          After the broad phase says “maybe,” test the actual shapes.
-        </h2>
-        <p className="mt-3 max-w-4xl text-sm leading-6 text-zinc-500">
-          Broad phases only produce candidate pairs. These two queries are exact enough to answer the collision question directly for their primitive shapes. Move shape B; every number and boolean below is recomputed by the Rust `geometry-kernels` implementation through WebAssembly.
+    <section className="overflow-hidden rounded-md border border-border bg-card">
+      <div className="border-b border-border p-5 sm:p-6">
+        <p className="max-w-4xl text-sm leading-6 text-muted-foreground">
+          Broad phases only produce candidate pairs. These two queries are exact enough to answer
+          the collision question directly for their primitive shapes. Move shape B; every number and
+          boolean below is recomputed by the Rust `geometry-kernels` implementation through
+          WebAssembly.
         </p>
       </div>
 
       {!ready || !sphereRelation || !aabbRelation ? (
-        <div className="grid min-h-[28rem] place-items-center text-sm text-zinc-500">
+        <div className="grid min-h-[28rem] place-items-center text-sm text-muted-foreground">
           Loading analytical Rust kernels…
         </div>
       ) : (
-        <div className="grid gap-px bg-zinc-800 xl:grid-cols-2">
+        <div className="grid gap-px bg-muted xl:grid-cols-2">
           <SphereLesson
             relation={sphereRelation}
             sphereX={sphereX}
@@ -183,24 +170,28 @@ function SphereLesson({
   const decision = touching ? "touching" : relation.overlaps ? "overlapping" : "separated";
 
   return (
-    <article className="bg-zinc-950 p-5 sm:p-6">
+    <article className="bg-card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-600">Sphere ↔ sphere</p>
-          <h3 className="mt-2 text-xl font-semibold text-zinc-100">Compare one distance with two radii.</h3>
+          <h3 className="text-xl font-semibold text-foreground">Two spheres: one distance</h3>
         </div>
         <DecisionBadge overlaps={relation.overlaps} touching={touching} label={decision} />
       </div>
 
-      <div className="mt-5 overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/25 p-2">
-        <svg viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`} role="img" aria-label="Sphere sphere analytical collision test" className="w-full">
-          <rect width={SVG_WIDTH} height={SVG_HEIGHT} rx="16" fill="#09090b" />
+      <div className="mt-5 overflow-hidden rounded-md border border-border bg-muted/40 p-2">
+        <svg
+          viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+          role="img"
+          aria-label="Sphere sphere analytical collision test"
+          className="w-full"
+        >
+          <rect width={SVG_WIDTH} height={SVG_HEIGHT} rx="16" fill="var(--background)" />
           <line
             x1={sx(left.center[0])}
             y1={sy(left.center[1])}
             x2={sx(right.center[0])}
             y2={sy(right.center[1])}
-            stroke="#71717a"
+            stroke="var(--muted-foreground)"
             strokeWidth="2"
             strokeDasharray="7 6"
           />
@@ -208,41 +199,65 @@ function SphereLesson({
             cx={sx(left.center[0])}
             cy={sy(left.center[1])}
             r={radiusPx(left.radius)}
-            fill="#164e63"
+            fill="var(--tint-blue)"
             fillOpacity="0.45"
-            stroke="#67e8f9"
+            stroke="var(--chart-4)"
             strokeWidth="4"
           />
           <circle
             cx={sx(right.center[0])}
             cy={sy(right.center[1])}
             r={radiusPx(right.radius)}
-            fill={relation.overlaps ? "#7f1d1d" : "#3f3f46"}
+            fill={relation.overlaps ? "var(--tint-red)" : "var(--border)"}
             fillOpacity="0.5"
-            stroke={relation.overlaps ? "#fb7185" : "#e4e4e7"}
+            stroke={relation.overlaps ? "var(--chart-2)" : "var(--foreground)"}
             strokeWidth="4"
           />
           <PointLabel x={sx(left.center[0])} y={sy(left.center[1])} text="A" />
           <PointLabel x={sx(right.center[0])} y={sy(right.center[1])} text="B" />
-          <text x={SVG_WIDTH / 2} y="26" textAnchor="middle" fill="#a1a1aa" fontSize="12">
+          <text
+            x={SVG_WIDTH / 2}
+            y="26"
+            textAnchor="middle"
+            fill="var(--muted-foreground)"
+            fontSize="12"
+          >
             center distance d = {relation.centerDistance.toFixed(3)}
           </text>
         </svg>
       </div>
 
-      <Control label={`Move B on X · ${sphereX.toFixed(2)}`} min={-0.2} max={4.2} step={0.05} value={sphereX} onChange={onSphereX} />
-      <Control label={`Move B on Y · ${sphereY.toFixed(2)}`} min={-2.2} max={2.2} step={0.05} value={sphereY} onChange={onSphereY} />
+      <RangeControl
+        label="Move B on X"
+        display={`${sphereX.toFixed(2)}`}
+        min={-0.2}
+        max={4.2}
+        step={0.05}
+        value={sphereX}
+        onChange={onSphereX}
+      />
+      <RangeControl
+        label="Move B on Y"
+        display={`${sphereY.toFixed(2)}`}
+        min={-2.2}
+        max={2.2}
+        step={0.05}
+        value={sphereY}
+        onChange={onSphereY}
+      />
 
-      <div className="mt-5 rounded-xl border border-zinc-800 bg-zinc-900/45 p-4">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-600">Rust decision</p>
-        <div className="mt-2 overflow-x-auto font-mono text-sm text-zinc-200">
+      <div className="mt-5 rounded-md border border-border bg-muted/40 p-4">
+        <p className="text-xs font-semibold text-muted-foreground">Rust decision</p>
+        <div className="mt-2 overflow-x-auto font-mono text-sm text-foreground">
           d² ≤ (rA + rB)²
         </div>
         <div className="mt-2 font-mono text-sm">
-          <span className="text-zinc-300">{relation.centerDistanceSquared.toFixed(3)}</span>
-          <span className="mx-2 text-zinc-600">≤</span>
-          <span className="text-zinc-300">{relation.radiusSumSquared.toFixed(3)}</span>
-          <span className={`ml-3 font-semibold ${relation.overlaps ? "text-emerald-300" : "text-red-300"}`}>
+          <span className="text-foreground">{relation.centerDistanceSquared.toFixed(3)}</span>
+          <span className="mx-2 text-muted-foreground">≤</span>
+          <span className="text-foreground">{relation.radiusSumSquared.toFixed(3)}</span>
+          <span
+            className={`ml-3 font-semibold ${relation.overlaps ? "tone-success" : "tone-destructive"}`}
+          >
             {relation.overlaps ? "true" : "false"}
           </span>
         </div>
@@ -251,11 +266,12 @@ function SphereLesson({
       <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4">
         <Metric label="d" value={relation.centerDistance.toFixed(3)} />
         <Metric label="rA + rB" value={relation.radiusSum.toFixed(3)} />
-        <Metric label="signed gap" value={formatSigned(relation.signedSeparation)} emphasize />
+        <Metric label="signed gap" value={formatSigned(relation.signedSeparation)} />
         <Metric label="decision" value={decision} />
       </dl>
-      <p className="mt-4 text-xs leading-5 text-zinc-600">
-        The boolean does not need a square root: Rust compares squared distance directly. The square root is calculated only to display the signed separation here.
+      <p className="mt-4 text-xs leading-5 text-muted-foreground">
+        The boolean does not need a square root: Rust compares squared distance directly. The square
+        root is calculated only to display the signed separation here.
       </p>
     </article>
   );
@@ -277,52 +293,94 @@ function AabbLesson({
   const separatingAxes = relation.axisOverlap
     .map((value, axis) => ({ value, axis }))
     .filter(({ value }) => value < 0);
-  const touching = relation.overlaps && relation.axisOverlap.some((value) => Math.abs(value) < 0.001);
+  const touching =
+    relation.overlaps && relation.axisOverlap.some((value) => Math.abs(value) < 0.001);
   const decision = touching ? "touching" : relation.overlaps ? "overlapping" : "separated";
 
   return (
-    <article className="bg-zinc-950 p-5 sm:p-6">
+    <article className="bg-card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-600">AABB ↔ AABB</p>
-          <h3 className="mt-2 text-xl font-semibold text-zinc-100">A gap on one axis is enough to reject the pair.</h3>
+          <h3 className="text-xl font-semibold text-foreground">Two boxes: a gap on one axis</h3>
         </div>
         <DecisionBadge overlaps={relation.overlaps} touching={touching} label={decision} />
       </div>
 
-      <div className="mt-5 overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/25 p-2">
-        <svg viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`} role="img" aria-label="AABB analytical collision test" className="w-full">
-          <rect width={SVG_WIDTH} height={SVG_HEIGHT} rx="16" fill="#09090b" />
-          <AabbRect bounds={relation.left} label="A" stroke="#67e8f9" fill="#164e63" />
+      <div className="mt-5 overflow-hidden rounded-md border border-border bg-muted/40 p-2">
+        <svg
+          viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+          role="img"
+          aria-label="AABB analytical collision test"
+          className="w-full"
+        >
+          <rect width={SVG_WIDTH} height={SVG_HEIGHT} rx="16" fill="var(--background)" />
+          <AabbRect
+            bounds={relation.left}
+            label="A"
+            stroke="var(--chart-4)"
+            fill="var(--tint-blue)"
+          />
           <AabbRect
             bounds={relation.right}
             label="B"
-            stroke={relation.overlaps ? "#fb7185" : "#e4e4e7"}
-            fill={relation.overlaps ? "#7f1d1d" : "#3f3f46"}
+            stroke={relation.overlaps ? "var(--chart-2)" : "var(--foreground)"}
+            fill={relation.overlaps ? "var(--tint-red)" : "var(--border)"}
           />
-          <text x={SVG_WIDTH / 2} y="26" textAnchor="middle" fill="#71717a" fontSize="12">
-            shown in XY · Z intervals are fixed and overlapping
+          <text
+            x={SVG_WIDTH / 2}
+            y="26"
+            textAnchor="middle"
+            fill="var(--muted-foreground)"
+            fontSize="12"
+          >
+            shown in XY, Z intervals are fixed and overlapping
           </text>
         </svg>
       </div>
 
-      <Control label={`Move B on X · ${boxX.toFixed(2)}`} min={-0.4} max={4.2} step={0.05} value={boxX} onChange={onBoxX} />
-      <Control label={`Move B on Y · ${boxY.toFixed(2)}`} min={-2.6} max={2.6} step={0.05} value={boxY} onChange={onBoxY} />
+      <RangeControl
+        label="Move B on X"
+        display={`${boxX.toFixed(2)}`}
+        min={-0.4}
+        max={4.2}
+        step={0.05}
+        value={boxX}
+        onChange={onBoxX}
+      />
+      <RangeControl
+        label="Move B on Y"
+        display={`${boxY.toFixed(2)}`}
+        min={-2.6}
+        max={2.6}
+        step={0.05}
+        value={boxY}
+        onChange={onBoxY}
+      />
 
-      <div className="mt-5 rounded-xl border border-zinc-800 bg-zinc-900/45 p-4">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-600">Signed interval overlap from Rust</p>
+      <div className="mt-5 rounded-md border border-border bg-muted/40 p-4">
+        <p className="text-xs font-semibold text-muted-foreground">
+          Signed interval overlap from Rust
+        </p>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {relation.axisOverlap.map((value, axis) => (
-            <div key={axis} className={`rounded-lg border p-3 ${value < 0 ? "border-red-900/70 bg-red-950/25" : value === 0 ? "border-yellow-800/60 bg-yellow-950/20" : "border-zinc-800 bg-zinc-950/50"}`}>
-              <div className="text-[10px] uppercase tracking-wide text-zinc-600">{axisName(axis)}</div>
-              <div className={`mt-1 font-mono text-sm font-semibold ${value < 0 ? "text-red-300" : value === 0 ? "text-yellow-300" : "text-emerald-300"}`}>
+            <div
+              key={axis}
+              className={`rounded-lg border p-3 ${value < 0 ? "edge-destructive fill-destructive" : value === 0 ? "edge-warning fill-warning" : "border-border bg-muted/30"}`}
+            >
+              <div className="text-xs text-muted-foreground">{axisName(axis)}</div>
+              <div
+                className={`mt-1 font-mono text-sm font-semibold ${value < 0 ? "tone-destructive" : value === 0 ? "tone-warning" : "tone-success"}`}
+              >
                 {formatSigned(value)}
               </div>
             </div>
           ))}
         </div>
-        <p className="mt-3 text-xs leading-5 text-zinc-500">
-          Collision iff X ≥ 0 AND Y ≥ 0 AND Z ≥ 0. {separatingAxes.length ? `Separating ${separatingAxes.length === 1 ? "axis" : "axes"}: ${separatingAxes.map(({ axis }) => axisName(axis)).join(", ")}.` : "No separating axis exists."}
+        <p className="mt-3 text-xs leading-5 text-muted-foreground">
+          Collision iff X ≥ 0 AND Y ≥ 0 AND Z ≥ 0.{" "}
+          {separatingAxes.length
+            ? `Separating ${separatingAxes.length === 1 ? "axis" : "axes"}: ${separatingAxes.map(({ axis }) => axisName(axis)).join(", ")}.`
+            : "No separating axis exists."}
         </p>
       </div>
 
@@ -332,8 +390,9 @@ function AabbLesson({
         <Metric label="Z overlap" value={formatSigned(relation.axisOverlap[2])} />
         <Metric label="decision" value={decision} />
       </dl>
-      <p className="mt-4 text-xs leading-5 text-zinc-600">
-        This is already the central idea behind SAT: find a separating axis. For AABBs the candidate axes are simply world X, Y, and Z; OBB/SAT generalizes which axes must be tested.
+      <p className="mt-4 text-xs leading-5 text-muted-foreground">
+        This is already the central idea behind SAT: find a separating axis. For AABBs the candidate
+        axes are simply world X, Y, and Z; OBB/SAT generalizes which axes must be tested.
       </p>
     </article>
   );
@@ -356,8 +415,27 @@ function AabbRect({
   const height = sy(bounds.min[1]) - y;
   return (
     <g>
-      <rect x={x} y={y} width={width} height={height} rx="8" fill={fill} fillOpacity="0.55" stroke={stroke} strokeWidth="4" />
-      <text x={x + width / 2} y={y + height / 2 + 6} textAnchor="middle" fill="#fafafa" fontSize="18" fontWeight="700">{label}</text>
+      <rect
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        rx="8"
+        fill={fill}
+        fillOpacity="0.55"
+        stroke={stroke}
+        strokeWidth="4"
+      />
+      <text
+        x={x + width / 2}
+        y={y + height / 2 + 6}
+        textAnchor="middle"
+        fill="var(--foreground)"
+        fontSize="18"
+        fontWeight="700"
+      >
+        {label}
+      </text>
     </g>
   );
 }
@@ -365,36 +443,32 @@ function AabbRect({
 function PointLabel({ x, y, text }: { x: number; y: number; text: string }) {
   return (
     <g>
-      <circle cx={x} cy={y} r="5" fill="#fafafa" />
-      <text x={x + 10} y={y - 10} fill="#fafafa" fontSize="14" fontWeight="700">{text}</text>
+      <circle cx={x} cy={y} r="5" fill="var(--foreground)" />
+      <text x={x + 10} y={y - 10} fill="var(--foreground)" fontSize="14" fontWeight="700">
+        {text}
+      </text>
     </g>
   );
 }
 
-function DecisionBadge({ overlaps, touching, label }: { overlaps: boolean; touching: boolean; label: string }) {
+function DecisionBadge({
+  overlaps,
+  touching,
+  label,
+}: {
+  overlaps: boolean;
+  touching: boolean;
+  label: string;
+}) {
   const classes = touching
-    ? "border-yellow-700/60 bg-yellow-950/25 text-yellow-300"
+    ? "edge-warning fill-warning tone-warning"
     : overlaps
-      ? "border-emerald-700/60 bg-emerald-950/30 text-emerald-300"
-      : "border-red-800/60 bg-red-950/25 text-red-300";
-  return <span className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${classes}`}>{label}</span>;
-}
-
-function Control({ label, min, max, step, value, onChange }: { label: string; min: number; max: number; step: number; value: number; onChange: (value: number) => void }) {
+      ? "edge-success fill-success tone-success"
+      : "edge-destructive fill-destructive tone-destructive";
   return (
-    <label className="mt-4 block text-xs font-semibold text-zinc-400">
+    <span className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${classes}`}>
       {label}
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} className="mt-2 w-full accent-zinc-100" />
-    </label>
-  );
-}
-
-function Metric({ label, value, emphasize = false }: { label: string; value: string; emphasize?: boolean }) {
-  return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/45 p-3">
-      <dt className="text-[10px] uppercase tracking-wide text-zinc-600">{label}</dt>
-      <dd className={`mt-1 break-words font-mono text-sm ${emphasize ? "font-semibold text-zinc-100" : "text-zinc-300"}`}>{value}</dd>
-    </div>
+    </span>
   );
 }
 

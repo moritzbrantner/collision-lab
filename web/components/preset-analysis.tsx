@@ -1,5 +1,7 @@
 "use client";
 
+import { NativeSelect } from "@moritzbrantner/ui/components/stable/native-select";
+
 import { useEffect, useMemo, useState } from "react";
 
 import initWasm, {
@@ -71,10 +73,12 @@ const PRESET_COLUMNS: LabColumn<PresetAnalysis>[] = [
     cellClassName: "px-5 py-5 align-top",
     cell: (_, row) => (
       <>
-        <div className="font-semibold text-zinc-200">{row.preset.title}</div>
-        <div className="mt-1 font-mono text-[11px] text-zinc-600">{row.preset.id}</div>
-        <p className="mt-2 text-xs leading-5 text-zinc-500">{row.preset.description}</p>
-        <div className={`mt-3 text-[11px] font-semibold ${row.pairParity ? "text-emerald-400" : "text-red-400"}`}>
+        <div className="font-semibold text-foreground">{row.preset.title}</div>
+        <div className="mt-1 font-mono text-xs text-muted-foreground">{row.preset.id}</div>
+        <p className="mt-2 text-xs leading-5 text-muted-foreground">{row.preset.description}</p>
+        <div
+          className={`mt-3 text-xs font-semibold ${row.pairParity ? "tone-success" : "tone-destructive"}`}
+        >
           {row.pairParity ? "exact pair parity" : "PAIR MISMATCH"}
         </div>
       </>
@@ -85,37 +89,44 @@ const PRESET_COLUMNS: LabColumn<PresetAnalysis>[] = [
     header: "Rust configuration",
     accessor: (row) => row.preset.config,
     width: "18rem",
-    cellClassName: "px-5 py-5 align-top font-mono text-xs leading-6 text-zinc-500",
+    cellClassName: "px-5 py-5 align-top font-mono text-xs leading-6 text-muted-foreground",
     cell: (_, row) => (
       <>
-        <div>{row.preset.config.scenario} · seed {row.preset.config.seed}</div>
+        <div>
+          {row.preset.config.scenario}, seed {row.preset.config.seed}
+        </div>
         <div>world ±{row.preset.config.worldExtent.toFixed(2)}</div>
         <div>half extent {row.preset.config.halfExtent.toFixed(2)}</div>
         <div>grid cell {row.preset.config.cellSize.toFixed(2)}</div>
-        <div>{row.overlaps.toLocaleString()} overlaps / {row.possiblePairs.toLocaleString()} possible</div>
+        <div>
+          {row.overlaps.toLocaleString()} overlaps / {row.possiblePairs.toLocaleString()} possible
+        </div>
       </>
     ),
   },
-  ...ALGORITHMS.map(
-    (algorithm): LabColumn<PresetAnalysis> => ({
-      id: algorithm.id,
-      header: algorithm.label,
-      headerClassName: "px-4 py-3 uppercase tracking-wide",
-      accessor: (row) => row.measurements.find((measurement) => measurement.algorithm === algorithm.id),
-      cellClassName: "px-4 py-5 align-top",
-      cell: (_, row) => {
-        const measurement = row.measurements.find((entry) => entry.algorithm === algorithm.id);
-        return measurement ? (
-          <>
-            <div className="font-mono text-sm text-zinc-200">{measurement.aabbTests.toLocaleString()}</div>
-            <div className="mt-1 text-[11px] text-zinc-600">{measurement.reduction.toFixed(1)}% avoided</div>
-          </>
-        ) : (
-          <span className="text-zinc-700">—</span>
-        );
-      },
-    }),
-  ),
+  ...ALGORITHMS.map((algorithm): LabColumn<PresetAnalysis> => ({
+    id: algorithm.id,
+    header: algorithm.label,
+    headerClassName: "px-4 py-3",
+    accessor: (row) =>
+      row.measurements.find((measurement) => measurement.algorithm === algorithm.id),
+    cellClassName: "px-4 py-5 align-top",
+    cell: (_, row) => {
+      const measurement = row.measurements.find((entry) => entry.algorithm === algorithm.id);
+      return measurement ? (
+        <>
+          <div className="font-mono text-sm text-foreground">
+            {measurement.aabbTests.toLocaleString()}
+          </div>
+          <div className="mt-1 text-xs text-muted-foreground">
+            {measurement.reduction.toFixed(1)}% avoided
+          </div>
+        </>
+      ) : (
+        <span className="text-muted-foreground">none</span>
+      );
+    },
+  })),
 ];
 
 export function PresetAnalysis() {
@@ -170,56 +181,64 @@ export function PresetAnalysis() {
   }, [everythingOverlaps]);
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950/70">
-      <div className="border-b border-zinc-800 p-5 sm:p-7">
+    <section className="overflow-hidden rounded-md border border-border bg-muted/30">
+      <div className="border-b border-border p-5 sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-600">
-              Named deterministic workloads
-            </p>
-            <h2 className="mt-2 text-2xl font-semibold text-zinc-100">
-              Change the structure of the problem, not just the object count.
-            </h2>
-            <p className="mt-3 leading-7 text-zinc-500">
-              These recipes are defined in Rust. The browser asks for a name such as <code className="text-zinc-300">bad-grid</code> or <code className="text-zinc-300">everything-overlaps</code>; Rust chooses the world extent, distribution, collider size, cell size, seed, and other parameters, then measures every broad phase without serializing its pair list.
+            <h2 className="text-lg font-semibold">Named workloads</h2>
+            <p className="mt-3 leading-7 text-muted-foreground">
+              These recipes are defined in Rust. The browser asks for a name such as{" "}
+              <code className="text-foreground">bad-grid</code> or{" "}
+              <code className="text-foreground">everything-overlaps</code>; Rust chooses the world
+              extent, distribution, collider size, cell size, seed, and other parameters, then
+              measures every broad phase without serializing its pair list.
             </p>
           </div>
-          <label className="text-xs font-semibold text-zinc-400">
+          <label className="text-xs font-semibold text-muted-foreground">
             Objects per workload
-            <select
+            <NativeSelect
               value={objects}
-              onChange={(event) => setObjects(Number(event.target.value) as (typeof OBJECT_COUNTS)[number])}
-              className="mt-2 block rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200"
+              onChange={(event) =>
+                setObjects(Number(event.target.value) as (typeof OBJECT_COUNTS)[number])
+              }
+              className="mt-2"
             >
               {OBJECT_COUNTS.map((count) => (
-                <option key={count} value={count}>{count.toLocaleString()}</option>
+                <option key={count} value={count}>
+                  {count.toLocaleString()}
+                </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
         </div>
       </div>
 
       {error && (
-        <div className="m-5 rounded-xl border border-red-900/60 bg-red-950/30 p-4 text-sm text-red-300">
+        <div className="m-5 rounded-md border edge-destructive fill-destructive p-4 text-sm tone-destructive">
           {error}
         </div>
       )}
 
       {!error && progress < catalog.length && (
-        <div className="border-b border-zinc-800 px-5 py-3 text-sm text-zinc-500 sm:px-7">
+        <div className="border-b border-border px-5 py-3 text-sm text-muted-foreground sm:px-7">
           Measuring Rust workload {progress + 1} of {catalog.length}…
         </div>
       )}
 
-      <LabTable columns={PRESET_COLUMNS} rows={rows} rowKey={(row) => row.preset.id} minWidth="72rem" />
+      <LabTable
+        columns={PRESET_COLUMNS}
+        rows={rows}
+        rowKey={(row) => row.preset.id}
+        minWidth="72rem"
+      />
 
-      <div className="grid gap-4 border-t border-zinc-800 p-5 sm:p-7 md:grid-cols-3">
+      <div className="grid gap-4 border-t border-border p-5 sm:p-7 md:grid-cols-3">
         <Insight
           title="Bad grid isolates a tuning failure"
           copy={badGrid ? badGridInsight(badGrid) : "Measuring the oversized-cell workload…"}
         />
         <Insight
-          title="Worst case is real, not a benchmark trick"
+          title="Everything overlaps"
           copy={
             everythingOverlaps
               ? worstCaseExact
@@ -229,8 +248,8 @@ export function PresetAnalysis() {
           }
         />
         <Insight
-          title="Names are durable contracts"
-          copy="Experiment and future benchmark tooling can reuse these same Rust workload names. Changing a recipe later is a deliberate contract change instead of a hidden frontend tweak."
+          title="Same recipe, same work"
+          copy="Rust owns each recipe under its name, so every run of a name measures the same scene."
         />
       </div>
     </section>
@@ -247,9 +266,9 @@ function badGridInsight(row: PresetAnalysis) {
 
 function Insight({ title, copy }: { title: string; copy: string }) {
   return (
-    <div className="rounded-2xl border border-zinc-800 bg-zinc-900/35 p-5">
-      <h3 className="font-semibold text-zinc-200">{title}</h3>
-      <p className="mt-2 text-sm leading-6 text-zinc-500">{copy}</p>
+    <div className="rounded-md border border-border bg-muted/40 p-5">
+      <h3 className="font-semibold text-foreground">{title}</h3>
+      <p className="mt-2 text-sm leading-6 text-muted-foreground">{copy}</p>
     </div>
   );
 }

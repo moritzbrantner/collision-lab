@@ -6,13 +6,19 @@
     "dev": "next dev",
     "wasm": "wasm-pack build ../wasm --target web --out-dir ../web/lib/wasm-pkg --out-name collision_wasm --release && wasm-pack build ../wgpu-wasm --target web --out-dir ../web/lib/wgpu-wasm-pkg --out-name collision_wgpu_wasm --release && wasm-pack build ../zombie-arena-wasm --target web --out-dir ../web/lib/zombie-arena-wasm-pkg --out-name zombie_arena_wasm --release && wasm-pack build ../zombie-arena-3d-wasm --target web --out-dir ../web/lib/zombie-arena-3d-wasm-pkg --out-name zombie_arena_3d_wasm --release && wasm-pack build ../zombie-arena-character-wasm --target web --out-dir ../web/lib/zombie-arena-character-wasm-pkg --out-name zombie_arena_character_wasm --release",
     "build": "next build",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.physics-engine.json",
+    "typecheck": "next typegen && tsc --noEmit && tsc -p tsconfig.physics-engine.json",
+    "lint": "oxlint app components lib e2e scripts",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
     "test:e2e": "playwright test",
+    "test:physics-engine": "bun test app/explain/physics-engine-integration/physics-engine-capabilities.test.mjs",
     "profile:renderer": "bun scripts/profile-renderer.mjs",
-    "test:physics-engine": "bun test app/explain/physics-engine-integration/physics-engine-capabilities.test.mjs"
+    "check": "bun run format:check && bun run lint && bun run typecheck && bun run test:physics-engine && bun run build",
+    "preview": "bun scripts/preview.ts"
   },
   "dependencies": {
     "@moritzbrantner/tables": "github:moritzbrantner/tables#4071f37f41987035af93534210ec2d77bc191212",
+    "@moritzbrantner/ui": "github:moritzbrantner/ui#11c802dad5c0991e3e0e123fabd64b2b58ecdc00",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -21,11 +27,14 @@
   "devDependencies": {
     "@playwright/test": "1.66.1",
     "@tailwindcss/postcss": "4.3.5",
+    "@types/bun": "1.5.0",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@types/three": "0.187.0",
     "@webgpu/types": "0.1.74",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
     "tailwindcss": "4.3.5",
     "typescript": "7.1.2",
     "wasm-pack": "0.15.2"

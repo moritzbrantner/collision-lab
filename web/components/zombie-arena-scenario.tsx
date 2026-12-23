@@ -1,10 +1,13 @@
 "use client";
 
+import { CheckControl, Metric } from "./readouts";
+
+import { Button } from "@moritzbrantner/ui/components/stable/button";
+import { NativeSelect } from "@moritzbrantner/ui/components/stable/native-select";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import initZombieWasm, {
-  ZombieArenaWorld,
-} from "../lib/zombie-arena-wasm-pkg/zombie_arena_wasm";
+import initZombieWasm, { ZombieArenaWorld } from "../lib/zombie-arena-wasm-pkg/zombie_arena_wasm";
 
 type Vec2 = [number, number];
 
@@ -200,10 +203,7 @@ export function ZombieArenaScenario() {
 
   const broadPhaseAvoided = useMemo(() => {
     if (!snapshot || snapshot.stats.possiblePairs === 0) return 0;
-    return Math.max(
-      0,
-      100 * (1 - snapshot.stats.aabbTests / snapshot.stats.possiblePairs),
-    );
+    return Math.max(0, 100 * (1 - snapshot.stats.aabbTests / snapshot.stats.possiblePairs));
   }, [snapshot]);
 
   const restart = () => {
@@ -272,7 +272,7 @@ export function ZombieArenaScenario() {
 
   if (error) {
     return (
-      <div className="rounded-3xl border border-red-900/60 bg-red-950/25 p-6 text-sm text-red-300">
+      <div className="rounded-md border edge-destructive fill-destructive p-6 text-sm tone-destructive">
         Zombie Arena could not start: {error}
       </div>
     );
@@ -280,42 +280,31 @@ export function ZombieArenaScenario() {
 
   if (!ready || !snapshot) {
     return (
-      <div className="grid min-h-[34rem] place-items-center rounded-3xl border border-zinc-800 bg-zinc-950 text-sm text-zinc-500">
+      <div className="grid min-h-[34rem] place-items-center rounded-md border border-border bg-card text-sm text-muted-foreground">
         Loading the deterministic Rust/WASM arena…
       </div>
     );
   }
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
-      <div className="border-b border-zinc-800 p-5 sm:p-6">
+    <section className="overflow-hidden rounded-md border border-border bg-card">
+      <div className="border-b border-border p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-600">
-              Playable scenario · deterministic Rust/WASM
-            </p>
-            <h2 className="mt-2 text-2xl font-semibold text-zinc-100">
-              Survive while the collision pipeline stays visible.
-            </h2>
-            <p className="mt-3 text-sm leading-6 text-zinc-500">
-              WASD moves. Aim with the pointer and hold click to fire. Switch to Build mode and click a grid cell to place a barricade. Zombies use direct pursuit with axis-separated obstacle sliding, then chew through anything you build.
+            <h2 className="text-lg font-semibold">Survive the waves</h2>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
+              WASD moves. Aim with the pointer and hold click to fire. Switch to Build mode and
+              click a grid cell to place a barricade. Zombies use direct pursuit with axis-separated
+              obstacle sliding, then chew through anything you build.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setPaused((value) => !value)}
-              className="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500"
-            >
+            <Button size="sm" onClick={() => setPaused((value) => !value)} variant="outline">
               {paused ? "Resume" : "Pause"}
-            </button>
-            <button
-              type="button"
-              onClick={restart}
-              className="rounded-xl bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-white"
-            >
+            </Button>
+            <Button size="sm" onClick={restart}>
               Restart
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -333,61 +322,58 @@ export function ZombieArenaScenario() {
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
             onContextMenu={(event) => event.preventDefault()}
-            className="aspect-[9/7] w-full touch-none rounded-2xl border border-zinc-800 bg-zinc-950 outline-none focus:border-zinc-500"
+            className="aspect-[9/7] dark w-full touch-none rounded-md border border-border bg-card outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           />
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-500">
-            <span>WASD · pointer aim · hold click = pistol</span>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+            <span>WASD, pointer aim, hold click = pistol</span>
             <span className="font-mono">
-              fixed dt {(snapshot.fixedDt * 1000).toFixed(2)} ms · frame {snapshot.frame}
+              fixed dt {(snapshot.fixedDt * 1000).toFixed(2)} ms, frame {snapshot.frame}
             </span>
           </div>
         </div>
 
-        <aside className="border-t border-zinc-800 p-5 xl:border-l xl:border-t-0">
+        <aside className="border-t border-border p-5 xl:border-l xl:border-t-0">
           <label
-            className="block text-xs font-semibold uppercase tracking-[0.16em] text-zinc-600"
+            className="block text-xs font-semibold text-muted-foreground"
             htmlFor="arena-algorithm"
           >
             Broad phase
           </label>
-          <select
+          <NativeSelect
             id="arena-algorithm"
             value={algorithm}
             onChange={(event) => changeAlgorithm(event.target.value)}
-            className="mt-2 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-sm text-zinc-200 outline-none focus:border-zinc-500"
+            className="mt-2 w-full"
           >
             {ALGORITHMS.map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
             ))}
-          </select>
-          <p className="mt-2 text-xs leading-5 text-zinc-600">
+          </NativeSelect>
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">
             The game state should remain equivalent while the broad-phase implementation changes.
           </p>
 
-          <button
-            type="button"
+          <Button
+            size="sm"
             onClick={() => {
               shootRef.current = false;
               setBuildMode((value) => !value);
             }}
-            className={`mt-5 w-full rounded-xl border px-4 py-3 text-sm font-semibold transition ${
-              buildMode
-                ? "border-amber-600/70 bg-amber-950/35 text-amber-200"
-                : "border-zinc-700 text-zinc-300 hover:border-zinc-500"
-            }`}
+            className="mt-5 w-full"
+            variant={buildMode ? "default" : "outline"}
           >
             {buildMode ? "Build mode: ON" : "Build barricades"}
-          </button>
-          <p className="mt-2 text-xs leading-5 text-zinc-600">
+          </Button>
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">
             {buildMode
               ? "Click an empty snapped cell. Barricades have 100 HP and zombies can destroy them."
               : "Turn this on to place 1×1 collision blocks on the arena grid."}
           </p>
 
-          <div className="mt-5 grid grid-cols-2 gap-2">
+          <div className="mt-5 grid grid-cols-2 gap-x-6">
             <Metric
               label="health"
               value={`${Math.ceil(snapshot.player.health)} / ${snapshot.player.maxHealth}`}
@@ -397,63 +383,48 @@ export function ZombieArenaScenario() {
             <Metric label="barricades" value={String(snapshot.stats.barricades)} />
           </div>
 
-          <div className="mt-5 rounded-2xl border border-zinc-800 bg-zinc-900/35 p-4">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-600">
-              Collision workload
-            </p>
-            <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-4">
-              <Stat
+          <div className="mt-5 rounded-md border border-border bg-muted/40 p-4">
+            <p className="text-xs font-semibold text-muted-foreground">Collision workload</p>
+            <div className="mt-3 grid grid-cols-2 gap-x-6">
+              <Metric
                 label="possible pairs"
                 value={snapshot.stats.possiblePairs.toLocaleString()}
               />
-              <Stat
-                label="AABB tests"
-                value={snapshot.stats.aabbTests.toLocaleString()}
-              />
-              <Stat label="avoided" value={`${broadPhaseAvoided.toFixed(1)}%`} />
-              <Stat label="overlaps" value={snapshot.stats.overlaps.toLocaleString()} />
-              <Stat label="CCD tests" value={snapshot.stats.ccdTests.toLocaleString()} />
-              <Stat label="CCD hits" value={snapshot.stats.ccdHits.toLocaleString()} />
+              <Metric label="AABB tests" value={snapshot.stats.aabbTests.toLocaleString()} />
+              <Metric label="avoided" value={`${broadPhaseAvoided.toFixed(1)}%`} />
+              <Metric label="overlaps" value={snapshot.stats.overlaps.toLocaleString()} />
+              <Metric label="CCD tests" value={snapshot.stats.ccdTests.toLocaleString()} />
+              <Metric label="CCD hits" value={snapshot.stats.ccdHits.toLocaleString()} />
             </div>
             {snapshot.stats.occupiedCells > 0 && (
-              <p className="mt-3 border-t border-zinc-800 pt-3 text-xs text-zinc-500">
+              <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
                 Uniform Grid occupied cells:{" "}
-                <span className="font-mono text-zinc-300">
-                  {snapshot.stats.occupiedCells}
-                </span>
+                <span className="font-mono text-foreground">{snapshot.stats.occupiedCells}</span>
               </p>
             )}
           </div>
 
           <div className="mt-5 space-y-2">
-            <Toggle
+            <CheckControl
               label="Collider boxes"
               checked={showColliders}
               onChange={setShowColliders}
             />
-            <Toggle
-              label="Exact overlap links"
-              checked={showPairs}
-              onChange={setShowPairs}
-            />
-            <Toggle
-              label="Projectile CCD sweeps"
-              checked={showCcd}
-              onChange={setShowCcd}
-            />
+            <CheckControl label="Exact overlap links" checked={showPairs} onChange={setShowPairs} />
+            <CheckControl label="Projectile CCD sweeps" checked={showCcd} onChange={setShowCcd} />
           </div>
 
           {snapshot.stats.destroyedBarricades > 0 && (
-            <div className="mt-5 rounded-xl border border-amber-900/60 bg-amber-950/25 p-3 text-xs text-amber-200">
+            <div className="mt-5 rounded-md border edge-warning fill-warning p-3 text-xs tone-warning">
               {snapshot.stats.destroyedBarricades} barricade
               {snapshot.stats.destroyedBarricades === 1 ? "" : "s"} destroyed this tick.
             </div>
           )}
 
           {snapshot.gameOver && (
-            <div className="mt-5 rounded-xl border border-red-900/60 bg-red-950/25 p-4">
-              <p className="font-semibold text-red-200">The arena was overrun.</p>
-              <p className="mt-1 text-xs leading-5 text-red-300/75">
+            <div className="mt-5 rounded-md border edge-destructive fill-destructive p-4">
+              <p className="font-semibold tone-destructive">The arena was overrun.</p>
+              <p className="mt-1 text-xs leading-5 tone-destructive">
                 Restart replays the same deterministic spawn sequence from the same seed.
               </p>
             </div>
@@ -461,50 +432,6 @@ export function ZombieArenaScenario() {
         </aside>
       </div>
     </section>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900/35 p-3">
-      <div className="font-mono text-sm font-semibold text-zinc-200">{value}</div>
-      <div className="mt-1 text-[10px] uppercase tracking-wide text-zinc-600">
-        {label}
-      </div>
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <div className="font-mono text-sm font-semibold text-zinc-200">{value}</div>
-      <div className="mt-0.5 text-[10px] uppercase tracking-wide text-zinc-600">
-        {label}
-      </div>
-    </div>
-  );
-}
-
-function Toggle({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  return (
-    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-xl border border-zinc-800 px-3 py-2 text-sm text-zinc-400">
-      <span>{label}</span>
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        className="h-4 w-4 accent-zinc-200"
-      />
-    </label>
   );
 }
 
@@ -567,8 +494,7 @@ function drawArena(
     const [x, y, width, height] = worldRect(wall.position, wall.half, half);
     if (wall.destructible) {
       const healthRatio = wall.maxHealth > 0 ? wall.health / wall.maxHealth : 0;
-      context.fillStyle =
-        healthRatio > 0.5 ? "#92400e" : healthRatio > 0.2 ? "#9a3412" : "#7f1d1d";
+      context.fillStyle = healthRatio > 0.5 ? "#92400e" : healthRatio > 0.2 ? "#9a3412" : "#7f1d1d";
       context.strokeStyle = "#f59e0b";
     } else {
       context.fillStyle = "#27272a";
@@ -578,13 +504,7 @@ function drawArena(
     context.fillRect(x, y, width, height);
     context.strokeRect(x, y, width, height);
     if (wall.destructible && wall.health < wall.maxHealth) {
-      drawHealthBar(
-        context,
-        [x, y - 6],
-        width,
-        wall.health / wall.maxHealth,
-        "#f59e0b",
-      );
+      drawHealthBar(context, [x, y - 6], width, wall.health / wall.maxHealth, "#f59e0b");
     }
   }
 
@@ -661,9 +581,7 @@ function drawArena(
       context.beginPath();
       context.moveTo(from[0], from[1]);
       context.lineTo(to[0], to[1]);
-      context.strokeStyle = sweep.hit
-        ? "rgba(251,191,36,0.9)"
-        : "rgba(253,230,138,0.35)";
+      context.strokeStyle = sweep.hit ? "rgba(251,191,36,0.9)" : "rgba(253,230,138,0.35)";
       context.lineWidth = sweep.hit ? 2 : 1;
       context.stroke();
       if (sweep.hit) {
@@ -727,7 +645,7 @@ function drawArena(
   );
   context.textAlign = "right";
   context.fillText(
-    `${snapshot.stats.kills} KILLS · ${snapshot.stats.zombies} ACTIVE`,
+    `${snapshot.stats.kills} KILLS, ${snapshot.stats.zombies} ACTIVE`,
     ARENA_X + ARENA_SIDE,
     ARENA_Y + ARENA_SIDE + 43,
   );
@@ -741,18 +659,11 @@ function drawArena(
     context.fillText("ARENA OVERRUN", WIDTH / 2, HEIGHT / 2 - 10);
     context.fillStyle = "#a1a1aa";
     context.font = "15px Arial, sans-serif";
-    context.fillText(
-      "Restart to replay the same deterministic wave.",
-      WIDTH / 2,
-      HEIGHT / 2 + 24,
-    );
+    context.fillText("Restart to replay the same deterministic wave.", WIDTH / 2, HEIGHT / 2 + 24);
   }
 }
 
-function drawPairLinks(
-  context: CanvasRenderingContext2D,
-  snapshot: ArenaSnapshot,
-) {
+function drawPairLinks(context: CanvasRenderingContext2D, snapshot: ArenaSnapshot) {
   const positions = new Map<number, Vec2>();
   positions.set(snapshot.player.id, snapshot.player.position);
   for (const zombie of snapshot.zombies) positions.set(zombie.id, zombie.position);
@@ -802,14 +713,8 @@ function worldRect(
   halfExtent: Vec2,
   worldHalf: number,
 ): [number, number, number, number] {
-  const min = worldToCanvas(
-    [position[0] - halfExtent[0], position[1] + halfExtent[1]],
-    worldHalf,
-  );
-  const max = worldToCanvas(
-    [position[0] + halfExtent[0], position[1] - halfExtent[1]],
-    worldHalf,
-  );
+  const min = worldToCanvas([position[0] - halfExtent[0], position[1] + halfExtent[1]], worldHalf);
+  const max = worldToCanvas([position[0] + halfExtent[0], position[1] - halfExtent[1]], worldHalf);
   return [min[0], min[1], max[0] - min[0], max[1] - min[1]];
 }
 
@@ -821,10 +726,8 @@ function worldToCanvas(position: Vec2, worldHalf: number): Vec2 {
 }
 
 function canvasToWorld(position: Vec2, worldHalf: number): Vec2 {
-  const x =
-    ((position[0] - ARENA_X) / ARENA_SIDE) * (worldHalf * 2) - worldHalf;
-  const y =
-    worldHalf - ((position[1] - ARENA_Y) / ARENA_SIDE) * (worldHalf * 2);
+  const x = ((position[0] - ARENA_X) / ARENA_SIDE) * (worldHalf * 2) - worldHalf;
+  const y = worldHalf - ((position[1] - ARENA_Y) / ARENA_SIDE) * (worldHalf * 2);
   return [
     Math.max(-worldHalf, Math.min(worldHalf, x)),
     Math.max(-worldHalf, Math.min(worldHalf, y)),

@@ -1,5 +1,11 @@
 "use client";
 
+import { Metric } from "./readouts";
+
+import { Slider } from "@moritzbrantner/ui/components/stable/slider";
+
+import { Button } from "@moritzbrantner/ui/components/stable/button";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import initWasm, { DemoWorld } from "../lib/wasm-pkg/collision_wasm";
@@ -82,31 +88,58 @@ export function OctreeExplanation() {
   const descendants = selected && trace ? descendantCount(trace.nodes, selected) : 0;
 
   if (error) {
-    return <div className="rounded-2xl border border-red-900/60 bg-red-950/30 p-6 text-sm text-red-300">{error}</div>;
+    return (
+      <div className="rounded-md border edge-destructive fill-destructive p-6 text-sm tone-destructive">
+        {error}
+      </div>
+    );
   }
   if (!trace || !root || children.length !== 8 || !selected || !sides) {
-    return <div className="grid min-h-[28rem] place-items-center rounded-3xl border border-zinc-800 bg-zinc-950 text-sm text-zinc-500">Loading the Rust octree subdivision…</div>;
+    return (
+      <div className="grid min-h-[28rem] place-items-center rounded-md border border-border bg-card text-sm text-muted-foreground">
+        Loading the Rust octree subdivision…
+      </div>
+    );
   }
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
-      <div className="border-b border-zinc-800 p-5 sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-600">Spatial partition lesson · Octree</p>
-        <h2 className="mt-2 text-2xl font-semibold text-zinc-100">Eight children = four XY quadrants × two Z halves.</h2>
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-500">
-          A flat 2D drawing cannot show eight non-overlapping 3D octants at once. Instead, this view slices the real Rust root cube into lower-Z and upper-Z halves. Each half contains the same four low/high X/Y quadrants.
+    <section className="overflow-hidden rounded-md border border-border bg-card">
+      <div className="border-b border-border p-5 sm:p-6">
+        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
+          A flat 2D drawing cannot show eight non-overlapping 3D octants at once. Instead, this view
+          slices the real Rust root cube into lower-Z and upper-Z halves. Each half contains the
+          same four low/high X/Y quadrants.
         </p>
       </div>
 
       <div className="grid xl:grid-cols-[minmax(0,1fr)_23rem]">
         <div className="p-4 sm:p-6">
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/25 p-2 sm:p-4">
-            <svg viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`} role="img" aria-label="Octree shown as lower-Z and upper-Z quadrant slices" className="w-full">
-              <rect width={SVG_WIDTH} height={SVG_HEIGHT} rx="18" fill="#09090b" />
-              <text x={LEFT_X} y="54" fill="#a1a1aa" fontSize="16" fontWeight="700">Lower Z half</text>
-              <text x={RIGHT_X} y="54" fill="#a1a1aa" fontSize="16" fontWeight="700">Upper Z half</text>
-              <text x={LEFT_X} y="76" fill="#52525b" fontSize="12">4 children</text>
-              <text x={RIGHT_X} y="76" fill="#52525b" fontSize="12">4 children</text>
+          <div className="rounded-md border border-border bg-muted/40 p-2 sm:p-4">
+            <svg
+              viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+              role="img"
+              aria-label="Octree shown as lower-Z and upper-Z quadrant slices"
+              className="w-full"
+            >
+              <rect width={SVG_WIDTH} height={SVG_HEIGHT} rx="18" fill="var(--background)" />
+              <text x={LEFT_X} y="54" fill="var(--muted-foreground)" fontSize="16" fontWeight="700">
+                Lower Z half
+              </text>
+              <text
+                x={RIGHT_X}
+                y="54"
+                fill="var(--muted-foreground)"
+                fontSize="16"
+                fontWeight="700"
+              >
+                Upper Z half
+              </text>
+              <text x={LEFT_X} y="76" fill="var(--muted-foreground)" fontSize="12">
+                4 children
+              </text>
+              <text x={RIGHT_X} y="76" fill="var(--muted-foreground)" fontSize="12">
+                4 children
+              </text>
 
               <SlicePanel
                 panelX={LEFT_X}
@@ -124,46 +157,89 @@ export function OctreeExplanation() {
               />
 
               <g transform="translate(250 388)">
-                <rect width="260" height="30" rx="8" fill="#18181b" stroke="#22d3ee" />
-                <text x="130" y="20" textAnchor="middle" fill="#a5f3fc" fontSize="12" fontWeight="700">
-                  selected: X {sides.x} · Y {sides.y} · Z {sides.z}
+                <rect width="260" height="30" rx="8" fill="var(--card)" stroke="var(--chart-4)" />
+                <text
+                  x="130"
+                  y="20"
+                  textAnchor="middle"
+                  fill="var(--chart-4)"
+                  fontSize="12"
+                  fontWeight="700"
+                >
+                  selected: X {sides.x}, Y {sides.y}, Z {sides.z}
                 </text>
               </g>
             </svg>
           </div>
         </div>
 
-        <aside className="border-t border-zinc-800 p-5 xl:border-l xl:border-t-0">
+        <aside className="border-t border-border p-5 xl:border-l xl:border-t-0">
           <div className="flex items-baseline justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-600">Depth-1 child</p>
-              <h3 className="mt-2 text-xl font-semibold text-zinc-100">Octant {childIndex + 1} of 8</h3>
+              <h3 className="text-xl font-semibold text-foreground">
+                Octant {childIndex + 1} of 8
+              </h3>
             </div>
-            <span className="font-mono text-xs text-zinc-600">node {selected.index}</span>
+            <span className="font-mono text-xs text-muted-foreground">node {selected.index}</span>
           </div>
 
-          <p className="mt-4 text-sm leading-6 text-zinc-400">
-            This octant is the <strong className="text-zinc-200">{sides.x}-X</strong>, <strong className="text-zinc-200">{sides.y}-Y</strong>, <strong className="text-zinc-200">{sides.z}-Z</strong> child of the root. Its bounds and member list come directly from `OctreeTrace`.
+          <p className="mt-4 text-sm leading-6 text-muted-foreground">
+            This octant is the <strong className="text-foreground">{sides.x}-X</strong>,{" "}
+            <strong className="text-foreground">{sides.y}-Y</strong>,{" "}
+            <strong className="text-foreground">{sides.z}-Z</strong> child of the root. Its bounds
+            and member list come directly from `OctreeTrace`.
           </p>
 
-          <div className="mt-5 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
-            <div className="text-[10px] font-semibold uppercase tracking-wide text-zinc-600">Members touching this child</div>
-            <div className="mt-2 font-mono text-sm leading-6 text-zinc-200">
-              {selected.members.length ? selected.members.map(label).join(" · ") : "none"}
+          <div className="mt-5 rounded-md border border-border bg-muted/40 p-4">
+            <div className="text-xs font-semibold text-muted-foreground">
+              Members touching this child
             </div>
-            <p className="mt-2 text-xs leading-5 text-zinc-600">
-              An AABB that straddles a split plane may appear in more than one child. Candidate pairs are deduplicated before exact tests.
+            <div className="mt-2 font-mono text-sm leading-6 text-foreground">
+              {selected.members.length ? selected.members.map(label).join(", ") : "none"}
+            </div>
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">
+              An AABB that straddles a split plane may appear in more than one child. Candidate
+              pairs are deduplicated before exact tests.
             </p>
           </div>
 
-          <input type="range" min={0} max={7} value={childIndex} onChange={(event) => setChildIndex(Number(event.target.value))} className="mt-6 w-full accent-zinc-100" />
+          <Slider
+            thumbAriaLabel="Step"
+            min={0}
+            max={7}
+            step={1}
+            value={[childIndex]}
+            onValueChange={([next]) => setChildIndex(next ?? 0)}
+            className="mt-6 w-full"
+          />
           <div className="mt-3 grid grid-cols-3 gap-2">
-            <button type="button" onClick={() => setChildIndex(0)} disabled={childIndex === 0} className="rounded-lg border border-zinc-700 px-3 py-2 text-xs font-semibold text-zinc-300 disabled:opacity-30">Reset</button>
-            <button type="button" onClick={() => setChildIndex((value) => Math.max(0, value - 1))} disabled={childIndex === 0} className="rounded-lg border border-zinc-700 px-3 py-2 text-xs font-semibold text-zinc-300 disabled:opacity-30">← Previous</button>
-            <button type="button" onClick={() => setChildIndex((value) => Math.min(7, value + 1))} disabled={childIndex === 7} className="rounded-lg border border-zinc-700 px-3 py-2 text-xs font-semibold text-zinc-300 disabled:opacity-30">Next →</button>
+            <Button
+              size="sm"
+              onClick={() => setChildIndex(0)}
+              disabled={childIndex === 0}
+              variant="outline"
+            >
+              Reset
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => setChildIndex((value) => Math.max(0, value - 1))}
+              disabled={childIndex === 0}
+              variant="outline"
+            >
+              ← Previous
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => setChildIndex((value) => Math.min(7, value + 1))}
+              disabled={childIndex === 7}
+              variant="outline"
+            >
+              Next →
+            </Button>
           </div>
 
-          <dl className="mt-6 grid grid-cols-2 gap-2">
+          <dl className="mt-6 grid grid-cols-2 gap-x-6">
             <Metric label="Root children" value={root.children.length} />
             <Metric label="Child members" value={selected.members.length} />
             <Metric label="Tree nodes" value={trace.nodes.length} />
@@ -172,13 +248,18 @@ export function OctreeExplanation() {
             <Metric label="Exact tests" value={trace.aabbTests} />
           </dl>
 
-          <div className="mt-4 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
-            <div className="text-[10px] font-semibold uppercase tracking-wide text-zinc-600">Recursive subdivision below this child</div>
-            <div className="mt-1 font-mono text-sm text-zinc-200">{descendants.toLocaleString()} descendant node{descendants === 1 ? "" : "s"}</div>
+          <div className="mt-4 rounded-md border border-border bg-muted/40 p-4">
+            <div className="text-xs font-semibold text-muted-foreground">
+              Recursive subdivision below this child
+            </div>
+            <div className="mt-1 font-mono text-sm text-foreground">
+              {descendants.toLocaleString()} descendant node{descendants === 1 ? "" : "s"}
+            </div>
           </div>
 
-          <p className="mt-5 text-xs leading-5 text-zinc-600">
-            Experiment mode shows these same octants as actual 3D helper boxes. This sliced view exists only to make the eight-way split easier to reason about on a flat screen.
+          <p className="mt-5 text-xs leading-5 text-muted-foreground">
+            Experiment mode shows these same octants as actual 3D helper boxes. This sliced view
+            exists only to make the eight-way split easier to reason about on a flat screen.
           </p>
         </aside>
       </div>
@@ -199,16 +280,29 @@ function SlicePanel({
   children: OctreeNode[];
   selected: OctreeNode;
 }) {
-  const sliceChildren = children.filter((child) => classifyOctant(root.bounds, child.bounds).z === z);
+  const sliceChildren = children.filter(
+    (child) => classifyOctant(root.bounds, child.bounds).z === z,
+  );
   return (
     <g>
-      <rect x={panelX} y={PANEL_TOP} width={PANEL_SIZE} height={PANEL_SIZE} rx="12" fill="#111216" stroke="#52525b" strokeWidth="2" />
+      <rect
+        x={panelX}
+        y={PANEL_TOP}
+        width={PANEL_SIZE}
+        height={PANEL_SIZE}
+        rx="12"
+        fill="var(--card)"
+        stroke="var(--muted-foreground)"
+        strokeWidth="2"
+      />
       {sliceChildren.map((child) => {
         const sides = classifyOctant(root.bounds, child.bounds);
         const x = panelX + (sides.x === "high" ? PANEL_SIZE / 2 : 0);
         const y = PANEL_TOP + (sides.y === "low" ? PANEL_SIZE / 2 : 0);
         const active = child.index === selected.index;
-        const memberText = child.members.length ? child.members.slice(0, 5).map(label).join(" ") : "empty";
+        const memberText = child.members.length
+          ? child.members.slice(0, 5).map(label).join(" ")
+          : "empty";
         return (
           <g key={child.index}>
             <rect
@@ -216,25 +310,48 @@ function SlicePanel({
               y={y}
               width={PANEL_SIZE / 2}
               height={PANEL_SIZE / 2}
-              fill={active ? "#164e63" : child.members.length ? "#27272a" : "#18181b"}
+              fill={
+                active ? "var(--tint-blue)" : child.members.length ? "var(--border)" : "var(--card)"
+              }
               fillOpacity={active ? 0.9 : 0.75}
-              stroke={active ? "#67e8f9" : "#71717a"}
+              stroke={active ? "var(--chart-4)" : "var(--muted-foreground)"}
               strokeWidth={active ? 4 : 2}
             />
-            <text x={x + 10} y={y + 22} fill={active ? "#a5f3fc" : "#a1a1aa"} fontSize="11" fontWeight="700">
-              X {sides.x} · Y {sides.y}
+            <text
+              x={x + 10}
+              y={y + 22}
+              fill={active ? "var(--chart-4)" : "var(--muted-foreground)"}
+              fontSize="11"
+              fontWeight="700"
+            >
+              X {sides.x}, Y {sides.y}
             </text>
-            <text x={x + 10} y={y + 43} fill="#71717a" fontSize="11">
+            <text x={x + 10} y={y + 43} fill="var(--muted-foreground)" fontSize="11">
               {child.members.length} member{child.members.length === 1 ? "" : "s"}
             </text>
-            <text x={x + 10} y={y + 64} fill="#52525b" fontSize="10">
-              {memberText}{child.members.length > 5 ? " …" : ""}
+            <text x={x + 10} y={y + 64} fill="var(--muted-foreground)" fontSize="10">
+              {memberText}
+              {child.members.length > 5 ? " …" : ""}
             </text>
           </g>
         );
       })}
-      <line x1={panelX + PANEL_SIZE / 2} x2={panelX + PANEL_SIZE / 2} y1={PANEL_TOP} y2={PANEL_TOP + PANEL_SIZE} stroke="#a1a1aa" strokeOpacity="0.35" />
-      <line x1={panelX} x2={panelX + PANEL_SIZE} y1={PANEL_TOP + PANEL_SIZE / 2} y2={PANEL_TOP + PANEL_SIZE / 2} stroke="#a1a1aa" strokeOpacity="0.35" />
+      <line
+        x1={panelX + PANEL_SIZE / 2}
+        x2={panelX + PANEL_SIZE / 2}
+        y1={PANEL_TOP}
+        y2={PANEL_TOP + PANEL_SIZE}
+        stroke="var(--muted-foreground)"
+        strokeOpacity="0.35"
+      />
+      <line
+        x1={panelX}
+        x2={panelX + PANEL_SIZE}
+        y1={PANEL_TOP + PANEL_SIZE / 2}
+        y2={PANEL_TOP + PANEL_SIZE / 2}
+        stroke="var(--muted-foreground)"
+        strokeOpacity="0.35"
+      />
     </g>
   );
 }
@@ -263,15 +380,6 @@ function descendantCount(nodes: OctreeNode[], node: OctreeNode): number {
     stack.push(...child.children);
   }
   return count;
-}
-
-function Metric({ label: metricLabel, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
-      <dt className="text-[10px] uppercase tracking-wide text-zinc-600">{metricLabel}</dt>
-      <dd className="mt-1 font-mono text-sm text-zinc-200">{value.toLocaleString()}</dd>
-    </div>
-  );
 }
 
 function label(id: number) {

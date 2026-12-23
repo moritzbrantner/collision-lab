@@ -1,8 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AlgorithmVisual } from "../../../components/algorithm-visual";
+import { LabPage } from "../../../components/lab-page";
 import { algorithms, getAlgorithm } from "../../../lib/algorithms";
+
+type Props = { params: Promise<{ slug: string }> };
 
 export const dynamicParams = false;
 
@@ -10,87 +14,76 @@ export function generateStaticParams() {
   return algorithms.map((algorithm) => ({ slug: algorithm.slug }));
 }
 
-export default async function AlgorithmPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params;
-  const algorithm = getAlgorithm(slug);
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const algorithm = getAlgorithm((await params).slug);
+  return { title: algorithm?.name, description: algorithm?.summary };
+}
 
-  if (!algorithm) {
-    notFound();
-  }
+export default async function AlgorithmPage({ params }: Props) {
+  const algorithm = getAlgorithm((await params).slug);
+  if (!algorithm) notFound();
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-14 sm:py-20">
-      <Link href="/#algorithms" className="text-sm text-zinc-500 transition hover:text-zinc-200">
-        ← All algorithms
-      </Link>
-
-      <div className="mt-8 grid gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
-        <div>
-          <div className="flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">
-            <span>{algorithm.family}</span>
-            <span>·</span>
-            <span>{algorithm.role}</span>
-          </div>
-          <h1 className="mt-4 text-4xl font-semibold tracking-tight text-zinc-50 sm:text-5xl">{algorithm.name}</h1>
-          <p className="mt-5 text-lg leading-8 text-zinc-400">{algorithm.summary}</p>
-          <div className="mt-6 flex flex-wrap gap-2 text-sm text-zinc-300">
-            <span className="rounded-full border border-zinc-700 px-3 py-1.5">{algorithm.complexity}</span>
-            <span className="rounded-full border border-zinc-700 px-3 py-1.5">{algorithm.memory}</span>
-          </div>
-        </div>
+    <LabPage title={algorithm.name} description={algorithm.summary}>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <AlgorithmVisual slug={algorithm.slug} />
-      </div>
-
-      <div className="mt-16 grid gap-12 lg:grid-cols-[1fr_20rem]">
-        <div className="space-y-12">
-          <section>
-            <h2 className="text-2xl font-semibold text-zinc-100">How it works</h2>
-            <div className="mt-5 space-y-5 text-base leading-7 text-zinc-400">
-              {algorithm.explanation.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-            </div>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold text-zinc-100">Algorithm steps</h2>
-            <ol className="mt-5 space-y-3">
-              {algorithm.steps.map((step, index) => (
-                <li key={step} className="flex gap-4 rounded-xl border border-zinc-800 bg-zinc-900/30 p-4 text-zinc-400">
-                  <span className="font-mono text-sm text-zinc-600">{String(index + 1).padStart(2, "0")}</span>
-                  <span className="leading-6">{step}</span>
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          <section>
-            <h2 className="text-2xl font-semibold text-zinc-100">Pseudocode</h2>
-            <pre className="mt-5 overflow-x-auto rounded-2xl border border-zinc-800 bg-zinc-950 p-5 text-sm leading-6 text-zinc-300">
-              <code>{algorithm.pseudocode}</code>
-            </pre>
-          </section>
+        <div className="grid content-start gap-5 text-sm leading-6">
+          <dl className="grid gap-1.5">
+            <dt className="text-muted-foreground">Tests</dt>
+            <dd className="font-mono text-xs">{algorithm.complexity}</dd>
+            <dt className="mt-2 text-muted-foreground">Memory</dt>
+            <dd className="font-mono text-xs">{algorithm.memory}</dd>
+          </dl>
+          <Points title="Good fit" items={algorithm.bestFor} />
+          <Points title="Tradeoffs" items={algorithm.tradeoffs} />
+          <p className="flex flex-wrap gap-x-4 gap-y-1">
+            <a
+              className="text-primary underline underline-offset-4"
+              href={`https://github.com/moritzbrantner/rust-kernels/blob/main/${algorithm.sourcePath}`}
+            >
+              Rust source
+            </a>
+            <Link className="text-primary underline underline-offset-4" href="/#algorithms">
+              All algorithms
+            </Link>
+          </p>
         </div>
-
-        <aside className="space-y-6 lg:sticky lg:top-8">
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/35 p-5">
-            <h2 className="font-semibold text-zinc-200">Good fit</h2>
-            <ul className="mt-3 space-y-2 text-sm leading-6 text-zinc-500">
-              {algorithm.bestFor.map((item) => <li key={item}>• {item}</li>)}
-            </ul>
-          </div>
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/35 p-5">
-            <h2 className="font-semibold text-zinc-200">Tradeoffs</h2>
-            <ul className="mt-3 space-y-2 text-sm leading-6 text-zinc-500">
-              {algorithm.tradeoffs.map((item) => <li key={item}>• {item}</li>)}
-            </ul>
-          </div>
-          <a
-            href={`https://github.com/moritzbrantner/rust-kernels/blob/main/${algorithm.sourcePath}`}
-            className="block rounded-2xl border border-zinc-800 p-5 text-sm font-semibold text-zinc-300 transition hover:border-zinc-600 hover:text-zinc-50"
-          >
-            View Rust implementation →
-          </a>
-        </aside>
       </div>
-    </main>
+
+      <div className="grid gap-x-10 gap-y-8 px-1 lg:grid-cols-2">
+        <section className="grid content-start gap-3">
+          <h2 className="text-xl font-semibold">How it works</h2>
+          {algorithm.explanation.map((paragraph) => (
+            <p key={paragraph} className="leading-7 text-muted-foreground">
+              {paragraph}
+            </p>
+          ))}
+        </section>
+        <section className="grid min-w-0 content-start gap-3">
+          <h2 className="text-xl font-semibold">Steps</h2>
+          <ol className="grid list-decimal gap-2 pl-5 leading-7 text-muted-foreground">
+            {algorithm.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          <pre className="mt-2 overflow-x-auto rounded-md border border-border bg-card p-4 font-mono text-xs leading-6">
+            <code>{algorithm.pseudocode}</code>
+          </pre>
+        </section>
+      </div>
+    </LabPage>
+  );
+}
+
+function Points({ title, items }: { title: string; items: string[] }) {
+  return (
+    <section>
+      <h2 className="font-medium">{title}</h2>
+      <ul className="mt-1 list-disc pl-5 text-muted-foreground">
+        {items.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
+    </section>
   );
 }

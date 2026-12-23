@@ -1,12 +1,16 @@
 "use client";
 
+import { Input } from "@moritzbrantner/ui/components/stable/input";
+
+import { CheckControl } from "./readouts";
+
+import { Button } from "@moritzbrantner/ui/components/stable/button";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-import initWasm, {
-  BlueNoiseTerrainWorld,
-} from "../lib/wasm-pkg/collision_wasm";
+import initWasm, { BlueNoiseTerrainWorld } from "../lib/wasm-pkg/collision_wasm";
 
 type Vec2 = [number, number];
 type Vec3 = [number, number, number];
@@ -356,11 +360,11 @@ export function BlueNoiseTerrainScenario() {
   };
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950">
-      <div className="flex flex-wrap items-end gap-3 border-b border-zinc-800 bg-zinc-950/95 p-3">
-        <label className="grid gap-1 text-xs font-medium text-zinc-400">
+    <section className="overflow-hidden rounded-md border border-border bg-card">
+      <div className="flex flex-wrap items-end gap-3 border-b border-border bg-card/95 p-3">
+        <label className="grid gap-1 text-xs font-medium text-muted-foreground">
           Terrain seed
-          <input
+          <Input
             type="number"
             min={0}
             max={MAX_SEED}
@@ -370,44 +374,29 @@ export function BlueNoiseTerrainScenario() {
             onKeyDown={(event) => {
               if (event.key === "Enter") regenerate();
             }}
-            className="w-36 rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-cyan-500"
+            className="w-36 font-mono"
           />
         </label>
-        <button
-          type="button"
-          onClick={regenerate}
-          disabled={!wasmReady}
-          className="rounded-lg bg-cyan-300 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-cyan-200 disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        <Button size="sm" variant="outline" onClick={regenerate} disabled={!wasmReady}>
           Generate
-        </button>
-        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-800 px-3 py-2 text-sm text-zinc-300">
-          <input
-            type="checkbox"
-            checked={wireframeVisible}
-            onChange={(event) => setWireframeVisible(event.target.checked)}
-            className="accent-cyan-300"
-          />
-          Mesh edges
-        </label>
-        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-800 px-3 py-2 text-sm text-zinc-300">
-          <input
-            type="checkbox"
-            checked={sitesVisible}
-            onChange={(event) => setSitesVisible(event.target.checked)}
-            className="accent-amber-300"
-          />
-          Blue-noise sites
-        </label>
+        </Button>
+        <CheckControl
+          label="Mesh edges"
+          checked={wireframeVisible}
+          onChange={setWireframeVisible}
+        />
+        <CheckControl label="Blue-noise sites" checked={sitesVisible} onChange={setSitesVisible} />
         {terrain && snapshot ? (
-          <p className="ml-auto text-xs leading-5 text-zinc-500" aria-live="polite">
-            {terrain.stats.triangles.toLocaleString()} triangles · {terrain.stats.blueNoiseSites} sites · active triangle {snapshot.contact.triangle} · slope {slopeDegrees.toFixed(1)}° · {snapshot.engineQueries} Rapier queries/frame
+          <p className="ml-auto text-xs leading-5 text-muted-foreground" aria-live="polite">
+            {terrain.stats.triangles.toLocaleString()} triangles, {terrain.stats.blueNoiseSites}{" "}
+            sites, active triangle {snapshot.contact.triangle}, slope {slopeDegrees.toFixed(1)}°,{" "}
+            {snapshot.engineQueries} Rapier queries/frame
           </p>
         ) : null}
       </div>
 
       {error ? (
-        <p className="border-b border-red-900/70 bg-red-950/40 px-4 py-3 text-sm text-red-300">
+        <p className="border-b edge-destructive fill-destructive px-4 py-3 text-sm tone-destructive">
           {error}
         </p>
       ) : null}
@@ -415,47 +404,67 @@ export function BlueNoiseTerrainScenario() {
       <div
         role="application"
         aria-label="Blue-noise triangle terrain collision scenario"
-        className="relative min-h-[38rem] touch-none"
+        className="dark relative h-[60dvh] min-h-96 touch-none text-foreground lg:h-[min(70dvh,38rem)]"
       >
         <div ref={mountRef} className="absolute inset-0" />
         {!terrain && !error ? (
-          <div className="absolute inset-0 grid place-items-center text-sm text-zinc-500">
+          <div className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">
             Generating deterministic terrain…
           </div>
         ) : null}
-        <div className="pointer-events-none absolute left-3 top-3 rounded-lg border border-zinc-700/80 bg-zinc-950/80 px-3 py-2 text-xs leading-5 text-zinc-300 backdrop-blur">
-          <span className="hidden sm:inline">WASD / arrows move · Space jumps · Drag rotates · Wheel zooms</span>
+        <div className="pointer-events-none absolute left-3 top-3 rounded-lg border border-border bg-card/95 px-3 py-2 text-xs leading-5 text-foreground backdrop-blur">
+          <span className="hidden sm:inline">
+            WASD / arrows move, Space jumps, Drag rotates, Wheel zooms
+          </span>
           <span className="sm:hidden">Use the controls to move and jump</span>
           <br />
-          Rapier triangle {snapshot?.contact.triangle ?? "—"} · {snapshot?.grounded ? "grounded" : "airborne"}
+          Rapier triangle {snapshot?.contact.triangle ?? "none"},{" "}
+          {snapshot?.grounded ? "grounded" : "airborne"}
         </div>
         <div className="absolute bottom-4 left-4 grid grid-cols-3 gap-2 sm:hidden">
           <span />
-          <TouchButton label="Move forward" onHold={(active) => holdKey("w", active)}>↑</TouchButton>
+          <TouchButton label="Move forward" onHold={(active) => holdKey("w", active)}>
+            ↑
+          </TouchButton>
           <span />
-          <TouchButton label="Move left" onHold={(active) => holdKey("a", active)}>←</TouchButton>
-          <TouchButton label="Move backward" onHold={(active) => holdKey("s", active)}>↓</TouchButton>
-          <TouchButton label="Move right" onHold={(active) => holdKey("d", active)}>→</TouchButton>
+          <TouchButton label="Move left" onHold={(active) => holdKey("a", active)}>
+            ←
+          </TouchButton>
+          <TouchButton label="Move backward" onHold={(active) => holdKey("s", active)}>
+            ↓
+          </TouchButton>
+          <TouchButton label="Move right" onHold={(active) => holdKey("d", active)}>
+            →
+          </TouchButton>
         </div>
-        <button
-          type="button"
+        <Button
+          size="sm"
           onPointerDown={() => {
             jumpRef.current = true;
           }}
-          className="absolute bottom-4 right-4 rounded-full border border-cyan-300/70 bg-cyan-950/85 px-5 py-4 text-sm font-semibold text-cyan-100 backdrop-blur sm:hidden"
+          className="absolute bottom-4 right-4"
+          variant="outline"
         >
           Jump
-        </button>
+        </Button>
       </div>
 
       {terrain ? (
-        <details className="border-t border-zinc-800 px-4 py-3 text-sm text-zinc-400">
-          <summary className="cursor-pointer font-medium text-zinc-300">Deterministic generation evidence</summary>
+        <details className="border-t border-border px-4 py-3 text-sm text-muted-foreground">
+          <summary className="cursor-pointer font-medium text-foreground">
+            Deterministic generation evidence
+          </summary>
           <p className="mt-3 max-w-4xl leading-6">
-            Rust selected each site from {terrain.stats.candidatesPerSite} candidates by maximizing its wrapped distance from accepted sites, then built one indexed {terrain.gridSize} × {terrain.gridSize} heightfield. Rapier holds that mesh as one persistent triangle-mesh collider and moves the capsule walker with its kinematic character controller; the highlighted face and normal are the triangle a Rapier ray cast finds below the walker.
+            Rust selected each site from {terrain.stats.candidatesPerSite} candidates by maximizing
+            its wrapped distance from accepted sites, then built one indexed {terrain.gridSize} ×{" "}
+            {terrain.gridSize} heightfield. Rapier holds that mesh as one persistent triangle-mesh
+            collider and moves the capsule walker with its kinematic character controller; the
+            highlighted face and normal are the triangle a Rapier ray cast finds below the walker.
           </p>
-          <p className="mt-2 font-mono text-xs text-zinc-500">
-            {terrain.stats.candidateEvaluations.toLocaleString()} candidate evaluations · {terrain.stats.heightContributions.toLocaleString()} height contributions · minimum wrapped site spacing {terrain.stats.minimumSiteDistance.toFixed(3)}
+          <p className="mt-2 font-mono text-xs text-muted-foreground">
+            {terrain.stats.candidateEvaluations.toLocaleString()} candidate evaluations,{" "}
+            {terrain.stats.heightContributions.toLocaleString()} height contributions, minimum
+            wrapped site spacing {terrain.stats.minimumSiteDistance.toFixed(3)}
           </p>
         </details>
       ) : null}
@@ -473,8 +482,8 @@ function TouchButton({
   onHold: (active: boolean) => void;
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      size="sm"
       aria-label={label}
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -482,10 +491,10 @@ function TouchButton({
       }}
       onPointerUp={() => onHold(false)}
       onPointerCancel={() => onHold(false)}
-      className="grid size-12 place-items-center rounded-xl border border-zinc-600 bg-zinc-950/85 text-xl text-zinc-100 backdrop-blur"
+      variant="outline"
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -496,10 +505,7 @@ function sanitizeSeed(value: number): number | null {
 
 function createTerrainGeometry(terrain: TerrainData) {
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(terrain.vertices.flat(), 3),
-  );
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(terrain.vertices.flat(), 3));
   geometry.setIndex(terrain.indices);
   const colors: number[] = [];
   const low = new THREE.Color(0x21413c);
@@ -507,9 +513,10 @@ function createTerrainGeometry(terrain: TerrainData) {
   const high = new THREE.Color(0x9a8661);
   for (const [, height] of terrain.vertices) {
     const normalized = (height / terrain.heightScale + 1) * 0.5;
-    const color = normalized < 0.5
-      ? low.clone().lerp(middle, normalized * 2)
-      : middle.clone().lerp(high, (normalized - 0.5) * 2);
+    const color =
+      normalized < 0.5
+        ? low.clone().lerp(middle, normalized * 2)
+        : middle.clone().lerp(high, (normalized - 0.5) * 2);
     colors.push(color.r, color.g, color.b);
   }
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
@@ -554,15 +561,8 @@ function createWalker() {
 
 function updateTerrainEvidence(resources: RenderResources, snapshot: TerrainSnapshot) {
   resources.actor.position.set(...snapshot.position);
-  resources.target.set(
-    snapshot.position[0],
-    snapshot.position[1] - 0.2,
-    snapshot.position[2],
-  );
-  resources.controls.target.lerp(
-    resources.target,
-    0.12,
-  );
+  resources.target.set(snapshot.position[0], snapshot.position[1] - 0.2, snapshot.position[2]);
+  resources.controls.target.lerp(resources.target, 0.12);
 
   if (resources.contactTriangle !== snapshot.contact.triangle) {
     const positions = snapshot.contact.vertices.flatMap(([x, y, z]) => [x, y + 0.012, z]);

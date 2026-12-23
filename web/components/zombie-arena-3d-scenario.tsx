@@ -1,5 +1,10 @@
 "use client";
 
+import { CheckControl, Metric } from "./readouts";
+
+import { Button } from "@moritzbrantner/ui/components/stable/button";
+import { NativeSelect } from "@moritzbrantner/ui/components/stable/native-select";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
@@ -376,15 +381,7 @@ export function ZombieArena3dScenario() {
         const jump = jumpRequestedRef.current;
         jumpRequestedRef.current = false;
         applySnapshot(
-          world.step_json(
-            moveX,
-            moveZ,
-            aim[0],
-            aim[1],
-            aim[2],
-            jump,
-            shootRef.current,
-          ),
+          world.step_json(moveX, moveZ, aim[0], aim[1], aim[2], jump, shootRef.current),
         );
         accumulator -= fixedMs;
         steps += 1;
@@ -556,9 +553,7 @@ export function ZombieArena3dScenario() {
     if (!world || !current) return;
     const [x, z] = buildTarget(current.player);
     try {
-      const raw = remove
-        ? world.remove_barricade_json(x, z)
-        : world.build_json(x, z);
+      const raw = remove ? world.remove_barricade_json(x, z) : world.build_json(x, z);
       applySnapshot(raw);
       setBuildNotice(
         remove ? "Barricade removed; routes invalidated." : "Barricade built; routes invalidated.",
@@ -570,7 +565,7 @@ export function ZombieArena3dScenario() {
 
   if (error) {
     return (
-      <div className="rounded-3xl border border-red-900/60 bg-red-950/25 p-6 text-sm text-red-300">
+      <div className="rounded-md border edge-destructive fill-destructive p-6 text-sm tone-destructive">
         Zombie Arena 3D could not start: {error}
       </div>
     );
@@ -578,42 +573,39 @@ export function ZombieArena3dScenario() {
 
   if (!ready || !snapshot) {
     return (
-      <div className="grid min-h-[36rem] place-items-center rounded-3xl border border-zinc-800 bg-zinc-950 text-sm text-zinc-500">
+      <div className="grid min-h-[36rem] place-items-center rounded-md border border-border bg-card text-sm text-muted-foreground">
         Loading the deterministic Rust/WASM 3D arena…
       </div>
     );
   }
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
-      <div id="zombie-arena-3d-explanations" className="scroll-mt-6 border-b border-zinc-800 p-5 sm:p-6">
+    <section className="overflow-hidden rounded-md border border-border bg-card">
+      <div
+        id="zombie-arena-3d-explanations"
+        className="scroll-mt-6 border-b border-border p-5 sm:p-6"
+      >
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-600">
-              Playable scenario · deterministic Rust/WASM · Three.js
-            </p>
-            <h2 className="mt-2 text-2xl font-semibold text-zinc-100">
-              Third-person shooting with dynamic A* navigation.
+            <h2 className="text-lg font-semibold">
+              Third-person shooting with dynamic A* navigation
             </h2>
-            <p className="mt-3 text-sm leading-6 text-zinc-500">
-              Play opens the arena fullscreen and locks the mouse to the game. WASD moves, Space jumps, mouse look rotates the camera, and click fires. Press Escape to release the mouse and open the pause menu. Toggle Build mode with B to place grid-snapped barricades four metres ahead; Shift-click removes one. Every mutation invalidates zombie routes, and Rust recomputes deterministic smoothed A* paths around the new obstacle field.
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
+              Play opens the arena fullscreen and locks the mouse to the game. WASD moves, Space
+              jumps, mouse look rotates the camera, and click fires. Press Escape to release the
+              mouse and open the pause menu. Toggle Build mode with B to place grid-snapped
+              barricades four metres ahead; Shift-click removes one. Every mutation invalidates
+              zombie routes, and Rust recomputes deterministic smoothed A* paths around the new
+              obstacle field.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={paused ? enterGameplay : pauseForMenu}
-              className="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500"
-            >
+            <Button size="sm" variant="outline" onClick={paused ? enterGameplay : pauseForMenu}>
               {paused ? "Play fullscreen" : "Pause"}
-            </button>
-            <button
-              type="button"
-              onClick={restart}
-              className="rounded-xl bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-950 transition hover:bg-white"
-            >
+            </Button>
+            <Button size="sm" onClick={restart}>
               Restart
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -655,138 +647,135 @@ export function ZombieArena3dScenario() {
               shootRef.current = false;
             }}
             onContextMenu={(event) => event.preventDefault()}
-            className={`relative min-h-[34rem] overflow-hidden rounded-2xl border bg-zinc-950 outline-none ${
+            className={`dark text-foreground relative min-h-[34rem] overflow-hidden rounded-md border bg-card outline-none ${
               buildMode
-                ? "cursor-cell border-amber-700/70 focus:border-amber-500"
-                : "cursor-crosshair border-zinc-800 focus:border-zinc-500"
+                ? "cursor-cell edge-warning focus:edge-warning"
+                : "cursor-crosshair border-border focus:border-primary/60"
             }`}
           >
             <div ref={mountRef} className="absolute inset-0" />
             <div
               className={`pointer-events-none absolute left-1/2 top-1/2 z-10 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border ${
-                buildMode ? "border-amber-300/90" : "border-cyan-200/80"
+                buildMode ? "edge-warning" : "edge-info"
               }`}
             >
               <span
                 className={`absolute left-1/2 top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full ${
-                  buildMode ? "bg-amber-200" : "bg-cyan-100"
+                  buildMode ? "dot-warning" : "dot-info"
                 }`}
               />
             </div>
             {buildMode && !menuOpen && (
-              <div className="pointer-events-none absolute left-4 top-4 z-10 rounded-lg border border-amber-800/70 bg-zinc-950/90 px-3 py-2 text-xs font-semibold text-amber-200 backdrop-blur">
-                BUILD · click place · Shift-click remove
+              <div className="pointer-events-none absolute left-4 top-4 z-10 rounded-lg border edge-warning bg-card/95 px-3 py-2 text-xs font-semibold tone-warning backdrop-blur">
+                BUILD, click place, Shift-click remove
               </div>
             )}
             {snapshot.gameOver && !menuOpen && (
-              <div className="pointer-events-none absolute inset-x-6 top-6 z-10 rounded-2xl border border-red-900/70 bg-red-950/85 p-4 text-center text-sm font-semibold text-red-200 backdrop-blur">
-                Run over — press Escape, then restart from the pause menu.
+              <div className="pointer-events-none absolute inset-x-6 top-6 z-10 rounded-md border edge-destructive fill-destructive p-4 text-center text-sm font-semibold tone-destructive backdrop-blur">
+                Run over: press Escape, then restart from the pause menu.
               </div>
             )}
             {menuOpen && (
               <div
-                className="absolute inset-0 z-30 grid place-items-center bg-zinc-950/85 p-6 backdrop-blur-md"
+                className="absolute inset-0 z-30 grid place-items-center bg-card/95 p-6 backdrop-blur-md"
                 onPointerDown={(event) => event.stopPropagation()}
               >
-                <div className="w-full max-w-md rounded-3xl border border-zinc-700 bg-zinc-950/95 p-6 shadow-2xl">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">
-                    Zombie Arena 3D
-                  </p>
-                  <h3 className="mt-2 text-2xl font-semibold text-zinc-100">
+                <div className="w-full max-w-md rounded-md border border-border bg-card/95 p-6 shadow-2xl">
+                  <h3 className="text-2xl font-semibold text-foreground">
                     {snapshot.frame === 0 ? "Ready to play" : "Paused"}
                   </h3>
-                  <p className="mt-3 text-sm leading-6 text-zinc-400">
-                    The simulation is paused while the pointer is released. Resume returns to fullscreen mouse-look; Escape always gives control of the mouse back.
+                  <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                    The simulation is paused while the pointer is released. Resume returns to
+                    fullscreen mouse-look; Escape always gives control of the mouse back.
                   </p>
                   {interactionError && (
-                    <p className="mt-3 rounded-xl border border-amber-800/70 bg-amber-950/30 px-3 py-2 text-xs leading-5 text-amber-200" aria-live="polite">
+                    <p
+                      className="mt-3 rounded-md border edge-warning fill-warning px-3 py-2 text-xs leading-5 tone-warning"
+                      aria-live="polite"
+                    >
                       {interactionError}
                     </p>
                   )}
                   <div className="mt-6 grid gap-2 sm:grid-cols-2">
-                    <button
-                      type="button"
-                      onClick={enterGameplay}
-                      className="rounded-xl bg-zinc-100 px-4 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-white"
-                    >
+                    <Button size="sm" onClick={enterGameplay}>
                       {snapshot.frame === 0 ? "Play fullscreen" : "Resume"}
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      size="sm"
                       onClick={() => {
                         restart();
                         enterGameplay();
                       }}
-                      className="rounded-xl border border-zinc-700 px-4 py-3 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500"
+                      variant="outline"
                     >
                       Restart
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      size="sm"
                       onClick={leaveToExplanations}
-                      className="rounded-xl border border-zinc-800 px-4 py-3 text-sm font-semibold text-zinc-400 transition hover:border-zinc-600 hover:text-zinc-200 sm:col-span-2"
+                      className="sm:col-span-2"
+                      variant="outline"
                     >
                       Back to explanations
-                    </button>
+                    </Button>
                   </div>
-                  <p className="mt-4 text-xs text-zinc-600">WASD · Space jump · B build · mouse look · click action · Escape menu</p>
+                  <p className="mt-4 text-xs text-muted-foreground">
+                    WASD, Space jump, B build, mouse look, click action, Escape menu
+                  </p>
                 </div>
               </div>
             )}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-500">
-            <span>WASD · Space jump · B build · mouse look · click action · Escape menu</span>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+            <span>WASD, Space jump, B build, mouse look, click action, Escape menu</span>
             <span className="font-mono">
-              fixed dt {(snapshot.fixedDt * 1000).toFixed(2)} ms · frame {snapshot.frame}
+              fixed dt {(snapshot.fixedDt * 1000).toFixed(2)} ms, frame {snapshot.frame}
             </span>
           </div>
         </div>
 
-        <aside className="border-t border-zinc-800 p-5 xl:border-l xl:border-t-0">
+        <aside className="border-t border-border p-5 xl:border-l xl:border-t-0">
           <label
-            className="block text-xs font-semibold uppercase tracking-[0.16em] text-zinc-600"
+            className="block text-xs font-semibold text-muted-foreground"
             htmlFor="arena-3d-algorithm"
           >
             Broad phase
           </label>
-          <select
+          <NativeSelect
             id="arena-3d-algorithm"
             value={algorithm}
             onChange={(event) => changeAlgorithm(event.target.value)}
-            className="mt-2 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2.5 text-sm text-zinc-200 outline-none focus:border-zinc-500"
+            className="mt-2 w-full"
           >
             {ALGORITHMS.map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
             ))}
-          </select>
-          <p className="mt-2 text-xs leading-5 text-zinc-600">
+          </NativeSelect>
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">
             A* owns navigation; this selector swaps only the collision broad phase.
           </p>
 
-          <button
-            type="button"
+          <Button
+            size="sm"
             onClick={() => {
               shootRef.current = false;
               setBuildNotice(null);
               setBuildMode((value) => !value);
             }}
-            className={`mt-5 w-full rounded-xl border px-4 py-3 text-sm font-semibold transition ${
-              buildMode
-                ? "border-amber-600/70 bg-amber-950/35 text-amber-200"
-                : "border-zinc-700 text-zinc-300 hover:border-zinc-500"
-            }`}
+            className="mt-5 w-full"
+            variant={buildMode ? "default" : "outline"}
           >
             {buildMode ? "Build mode: ON" : "Build barricades"}
-          </button>
-          <p className="mt-2 text-xs leading-5 text-zinc-600">
+          </Button>
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">
             {buildNotice ??
               "Builds snap to the navigation grid. Shift-click removes only runtime barricades, never static level geometry."}
           </p>
 
-          <div className="mt-5 grid grid-cols-2 gap-2">
+          <div className="mt-5 grid grid-cols-2 gap-x-6">
             <Metric
               label="health"
               value={`${Math.ceil(snapshot.player.health)} / ${snapshot.player.maxHealth}`}
@@ -796,53 +785,38 @@ export function ZombieArena3dScenario() {
             <Metric label="barricades" value={builtBarricades} />
           </div>
 
-          <div className="mt-5 rounded-2xl border border-zinc-800 bg-zinc-900/35 p-4">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-600">
-              A* navigation
-            </p>
-            <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-4">
-              <Stat label="replans/frame" value={snapshot.stats.pathReplans} />
-              <Stat label="paths found" value={snapshot.stats.pathFound} />
-              <Stat label="cells expanded" value={snapshot.stats.pathExpanded} />
-              <Stat label="total replans" value={snapshot.stats.pathReplansTotal} />
+          <div className="mt-5 rounded-md border border-border bg-muted/40 p-4">
+            <p className="text-xs font-semibold text-muted-foreground">A* navigation</p>
+            <div className="mt-3 grid grid-cols-2 gap-x-6">
+              <Metric label="replans/frame" value={snapshot.stats.pathReplans} />
+              <Metric label="paths found" value={snapshot.stats.pathFound} />
+              <Metric label="cells expanded" value={snapshot.stats.pathExpanded} />
+              <Metric label="total replans" value={snapshot.stats.pathReplansTotal} />
             </div>
-            <p className="mt-3 border-t border-zinc-800 pt-3 text-xs leading-5 text-zinc-600">
-              A* searches the deterministic 4-neighbour grid, then string-pulls the result across line-of-sight cells without cutting blocked corners.
+            <p className="mt-3 border-t border-border pt-3 text-xs leading-5 text-muted-foreground">
+              A* searches the deterministic 4-neighbour grid, then string-pulls the result across
+              line-of-sight cells without cutting blocked corners.
             </p>
           </div>
 
-          <div className="mt-5 rounded-2xl border border-zinc-800 bg-zinc-900/35 p-4">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-600">
-              3D collision workload
-            </p>
-            <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-4">
-              <Stat label="possible pairs" value={snapshot.stats.possiblePairs} />
-              <Stat label="AABB tests" value={snapshot.stats.aabbTests} />
-              <Stat label="avoided" value={`${broadPhaseAvoided.toFixed(1)}%`} />
-              <Stat label="overlaps" value={snapshot.stats.overlaps} />
-              <Stat label="CCD tests" value={snapshot.stats.ccdTests} />
-              <Stat label="CCD hits" value={snapshot.stats.ccdHits} />
+          <div className="mt-5 rounded-md border border-border bg-muted/40 p-4">
+            <p className="text-xs font-semibold text-muted-foreground">3D collision workload</p>
+            <div className="mt-3 grid grid-cols-2 gap-x-6">
+              <Metric label="possible pairs" value={snapshot.stats.possiblePairs} />
+              <Metric label="AABB tests" value={snapshot.stats.aabbTests} />
+              <Metric label="avoided" value={`${broadPhaseAvoided.toFixed(1)}%`} />
+              <Metric label="overlaps" value={snapshot.stats.overlaps} />
+              <Metric label="CCD tests" value={snapshot.stats.ccdTests} />
+              <Metric label="CCD hits" value={snapshot.stats.ccdHits} />
             </div>
           </div>
 
-          <label className="mt-5 flex cursor-pointer items-center gap-3 rounded-xl border border-zinc-800 px-3 py-2.5 text-sm text-zinc-300">
-            <input
-              type="checkbox"
-              checked={showPaths}
-              onChange={(event) => setShowPaths(event.target.checked)}
-              className="h-4 w-4 accent-zinc-100"
-            />
-            Show smoothed paths
-          </label>
-          <label className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-zinc-800 px-3 py-2.5 text-sm text-zinc-300">
-            <input
-              type="checkbox"
-              checked={showNavGrid}
-              onChange={(event) => setShowNavGrid(event.target.checked)}
-              className="h-4 w-4 accent-zinc-100"
-            />
-            Show navigation grid
-          </label>
+          <CheckControl label="Show smoothed paths" checked={showPaths} onChange={setShowPaths} />
+          <CheckControl
+            label="Show navigation grid"
+            checked={showNavGrid}
+            onChange={setShowNavGrid}
+          />
         </aside>
       </div>
     </section>
@@ -853,10 +827,7 @@ function buildTarget(player: PlayerSnapshot): [number, number] {
   const horizontalLength = Math.hypot(player.aim[0], player.aim[2]);
   const x = horizontalLength > 0.0001 ? player.aim[0] / horizontalLength : 0;
   const z = horizontalLength > 0.0001 ? player.aim[2] / horizontalLength : -1;
-  return [
-    player.position[0] + x * BUILD_DISTANCE,
-    player.position[2] + z * BUILD_DISTANCE,
-  ];
+  return [player.position[0] + x * BUILD_DISTANCE, player.position[2] + z * BUILD_DISTANCE];
 }
 
 function syncSnapshot(resources: RenderResources, snapshot: Arena3dSnapshot) {
@@ -983,9 +954,7 @@ function syncNavigation(resources: RenderResources, snapshot: Arena3dSnapshot) {
   }
 
   for (const path of snapshot.debug.navigation.paths) {
-    const signature = path.waypoints
-      .map(([x, , z]) => `${x.toFixed(2)},${z.toFixed(2)}`)
-      .join(";");
+    const signature = path.waypoints.map(([x, , z]) => `${x.toFixed(2)},${z.toFixed(2)}`).join(";");
     if (resources.pathSignatures.get(path.zombieId) === signature) continue;
 
     const previous = resources.pathLines.get(path.zombieId);
@@ -1000,10 +969,7 @@ function syncNavigation(resources: RenderResources, snapshot: Arena3dSnapshot) {
       ...path.waypoints.map(([x, , z]) => new THREE.Vector3(x, 0.08, z)),
     ];
     if (points.length >= 2) {
-      const line = new THREE.Line(
-        new THREE.BufferGeometry().setFromPoints(points),
-        PATH_MATERIAL,
-      );
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), PATH_MATERIAL);
       resources.pathGroup.add(line);
       resources.pathLines.set(path.zombieId, line);
     } else {
@@ -1056,16 +1022,10 @@ function updateCameraAndAim(
 
 function makePlayer() {
   const group = new THREE.Group();
-  const body = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.38, 0.9, 6, 10),
-    PLAYER_BODY_MATERIAL,
-  );
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 0.9, 6, 10), PLAYER_BODY_MATERIAL);
   body.castShadow = true;
   group.add(body);
-  const gun = new THREE.Mesh(
-    new THREE.BoxGeometry(0.12, 0.12, 0.9),
-    PLAYER_ACCENT_MATERIAL,
-  );
+  const gun = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.9), PLAYER_ACCENT_MATERIAL);
   gun.name = "gun";
   gun.position.set(0.36, 0.32, -0.45);
   gun.castShadow = true;
@@ -1075,16 +1035,10 @@ function makePlayer() {
 
 function makeZombie() {
   const group = new THREE.Group();
-  const body = new THREE.Mesh(
-    new THREE.CapsuleGeometry(0.4, 0.72, 5, 8),
-    ZOMBIE_BODY_MATERIAL,
-  );
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 0.72, 5, 8), ZOMBIE_BODY_MATERIAL);
   body.castShadow = true;
   group.add(body);
-  const head = new THREE.Mesh(
-    new THREE.SphereGeometry(0.31, 10, 8),
-    ZOMBIE_HEAD_MATERIAL,
-  );
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.31, 10, 8), ZOMBIE_HEAD_MATERIAL);
   head.position.y = 0.75;
   head.castShadow = true;
   group.add(head);
@@ -1116,25 +1070,5 @@ function isEditableTarget(target: EventTarget | null) {
     target instanceof HTMLTextAreaElement ||
     target instanceof HTMLSelectElement ||
     (target instanceof HTMLElement && target.isContentEditable)
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900/35 p-3">
-      <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-600">
-        {label}
-      </div>
-      <div className="mt-1 font-mono text-sm text-zinc-200">{value}</div>
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div>
-      <div className="text-[10px] uppercase tracking-wide text-zinc-600">{label}</div>
-      <div className="mt-1 font-mono text-xs text-zinc-300">{value}</div>
-    </div>
   );
 }

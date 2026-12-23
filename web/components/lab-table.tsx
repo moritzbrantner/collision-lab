@@ -2,9 +2,9 @@ import { Table, type TableColumnDef, type TableProps } from "@moritzbrantner/tab
 
 export type LabColumn<TRow> = TableColumnDef<TRow>;
 
-const HEADER = "px-5 py-3 uppercase tracking-wide";
+const HEADER = "px-5 py-3";
 
-/** Collision Lab's dark result table: the shared semantic table with lab host styling. */
+/** Collision Lab's result table: the shared semantic table with lab host styling. */
 export function LabTable<TRow>({ className, columns, ...props }: TableProps<TRow>) {
   return (
     <Table
@@ -29,6 +29,6 @@ export function monoColumn<TRow>(
     id,
     header,
     accessor: (row) => value(row),
-    cellClassName: `px-5 py-4 font-mono ${tone === "primary" ? "text-zinc-200" : "text-zinc-400"}`,
+    cellClassName: `px-5 py-4 font-mono ${tone === "primary" ? "text-foreground" : "text-muted-foreground"}`,
   };
 }

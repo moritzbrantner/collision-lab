@@ -1,5 +1,7 @@
 "use client";
 
+import { NativeSelect } from "@moritzbrantner/ui/components/stable/native-select";
+
 import { useEffect, useMemo, useState } from "react";
 
 import initWasm, { DemoWorld } from "../lib/wasm-pkg/collision_wasm";
@@ -60,8 +62,13 @@ const COUNTS = [100, 250, 500, 1000, 2500, 5000] as const;
 const SAMPLES = 3;
 const CELL_SIZE = 4;
 
-const msOrDash = (value: number | null | undefined) => (value == null ? "—" : formatMs(value));
-const objectsColumn = monoColumn<ComputeRow>("objects", "Objects", (row) => row.objects.toLocaleString(), "primary");
+const msOrDash = (value: number | null | undefined) => (value == null ? "none" : formatMs(value));
+const objectsColumn = monoColumn<ComputeRow>(
+  "objects",
+  "Objects",
+  (row) => row.objects.toLocaleString(),
+  "primary",
+);
 
 const TIMING_COLUMNS: LabColumn<ComputeRow>[] = [
   objectsColumn,
@@ -74,7 +81,7 @@ const TIMING_COLUMNS: LabColumn<ComputeRow>[] = [
     id: "fastest",
     header: "Fastest valid",
     accessor: (row) => fastestBackend(row).label,
-    cellClassName: "px-5 py-4 font-semibold text-zinc-300",
+    cellClassName: "px-5 py-4 font-semibold text-foreground",
   },
 ];
 
@@ -82,14 +89,25 @@ const GRID_WORK_COLUMNS: LabColumn<ComputeRow>[] = [
   objectsColumn,
   monoColumn("possible-pairs", "Possible pairs", (row) => row.possiblePairs.toLocaleString()),
   monoColumn("cpu-tests", "Grid AABB tests CPU", (row) => row.cpuGridAabbTests.toLocaleString()),
-  monoColumn("gpu-tests", "Grid AABB tests GPU", (row) => row.gpuGrid?.aabbTests.toLocaleString() ?? "—"),
+  monoColumn(
+    "gpu-tests",
+    "Grid AABB tests GPU",
+    (row) => row.gpuGrid?.aabbTests.toLocaleString() ?? "none",
+  ),
   monoColumn("eliminated", "Eliminated", (row) =>
     formatPercent(1 - row.cpuGridAabbTests / Math.max(1, row.possiblePairs)),
   ),
-  monoColumn("occupied-cells", "Occupied cells CPU/GPU", (row) =>
-    `${row.cpuGridOccupiedCells.toLocaleString()} / ${row.gpuGrid?.occupiedCells.toLocaleString() ?? "—"}`,
+  monoColumn(
+    "occupied-cells",
+    "Occupied cells CPU/GPU",
+    (row) =>
+      `${row.cpuGridOccupiedCells.toLocaleString()} / ${row.gpuGrid?.occupiedCells.toLocaleString() ?? "none"}`,
   ),
-  monoColumn("memberships", "Memberships", (row) => row.gpuGrid?.memberships.toLocaleString() ?? "—"),
+  monoColumn(
+    "memberships",
+    "Memberships",
+    (row) => row.gpuGrid?.memberships.toLocaleString() ?? "none",
+  ),
   {
     id: "pair-parity",
     header: "Pair parity",
@@ -120,8 +138,14 @@ export function ComputeMode() {
   const [scenario, setScenario] = useState<Scenario>("uniform");
   const [rows, setRows] = useState<ComputeRow[]>([]);
   const [progress, setProgress] = useState(0);
-  const [naiveGpuSetup, setNaiveGpuSetup] = useState<{ setupMs: number; timestampSupported: boolean } | null>(null);
-  const [gridGpuSetup, setGridGpuSetup] = useState<{ setupMs: number; timestampSupported: boolean } | null>(null);
+  const [naiveGpuSetup, setNaiveGpuSetup] = useState<{
+    setupMs: number;
+    timestampSupported: boolean;
+  } | null>(null);
+  const [gridGpuSetup, setGridGpuSetup] = useState<{
+    setupMs: number;
+    timestampSupported: boolean;
+  } | null>(null);
   const [gpuUnavailable, setGpuUnavailable] = useState<string | null>(null);
   const [gridGpuUnavailable, setGridGpuUnavailable] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -195,7 +219,9 @@ export function ComputeMode() {
             const oracleBitset = pairBitset(naiveSnapshot);
             const rustGridBitset = pairBitset(gridSnapshot);
             if (!bitsetsEqual(oracleBitset, rustGridBitset)) {
-              throw new Error(`Rust uniform-grid pair parity failed at ${objects.toLocaleString()} objects.`);
+              throw new Error(
+                `Rust uniform-grid pair parity failed at ${objects.toLocaleString()} objects.`,
+              );
             }
             if (gridSnapshot.stats.occupiedCells == null) {
               throw new Error("Rust uniform-grid snapshot did not report occupied cells.");
@@ -255,13 +281,9 @@ export function ComputeMode() {
             }
 
             const gpuNaive =
-              naiveGpuSamples.length > 0
-                ? omitNaiveBitset(medianByTotal(naiveGpuSamples))
-                : null;
+              naiveGpuSamples.length > 0 ? omitNaiveBitset(medianByTotal(naiveGpuSamples)) : null;
             const gpuGrid =
-              gridGpuSamples.length > 0
-                ? omitGridBitset(medianByTotal(gridGpuSamples))
-                : null;
+              gridGpuSamples.length > 0 ? omitGridBitset(medianByTotal(gridGpuSamples)) : null;
 
             nextRows.push({
               objects,
@@ -341,49 +363,50 @@ export function ComputeMode() {
 
   return (
     <div className="space-y-8">
-      <section className="rounded-3xl border border-zinc-800 bg-zinc-950/70 p-5 sm:p-7">
+      <section className="rounded-md border border-border bg-muted/30 p-5 sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-600">
-              Algorithm × execution backend
-            </p>
-            <h2 className="mt-2 text-2xl font-semibold text-zinc-100">
-              Which matters more: a better algorithm, or a more parallel machine?
-            </h2>
-            <p className="mt-3 leading-7 text-zinc-500">
-              Every point uses the same deterministic Rust-generated AABBs. Compare naive all-pairs and a uniform grid on Rust/WASM and WebGPU, while exact pair parity keeps performance claims subordinate to correctness.
+            <h2 className="text-lg font-semibold">Four combinations, measured here</h2>
+            <p className="mt-3 leading-7 text-muted-foreground">
+              Every point uses the same deterministic Rust-generated AABBs. Compare naive all-pairs
+              and a uniform grid on Rust/WASM and WebGPU, while exact pair parity keeps performance
+              claims subordinate to correctness.
             </p>
           </div>
-          <label className="text-xs font-semibold text-zinc-400">
+          <label className="text-xs font-semibold text-muted-foreground">
             Scene distribution
-            <select
+            <NativeSelect
               value={scenario}
               onChange={(event) => setScenario(event.target.value as Scenario)}
-              className="mt-2 block rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-200"
+              className="mt-2"
             >
               <option value="uniform">Uniform</option>
               <option value="clustered">Clustered</option>
-            </select>
+            </NativeSelect>
           </label>
         </div>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <MetricCard
+          <Outcome
             label="Fastest at largest scene"
             value={winner?.label ?? "pending"}
-            detail={winner && finalRow ? `${formatMs(winner.ms)} at ${finalRow.objects.toLocaleString()} objects.` : "Wait for the largest deterministic scene."}
+            detail={
+              winner && finalRow
+                ? `${formatMs(winner.ms)} at ${finalRow.objects.toLocaleString()} objects.`
+                : "Wait for the largest deterministic scene."
+            }
           />
-          <MetricCard
+          <Outcome
             label="Naive pair parity"
             value={naiveParityStatus}
             detail="WebGPU brute force must match every Rust naive overlap bit exactly."
           />
-          <MetricCard
+          <Outcome
             label="Grid pair + work parity"
             value={gridParityStatus}
             detail="WebGPU grid must match both the overlap bitset and Rust's unique AABB-test / occupied-cell counts."
           />
-          <MetricCard
+          <Outcome
             label="GPU pipeline setup"
             value={formatSetup(naiveGpuSetup, gridGpuSetup, gpuUnavailable)}
             detail="Adapter/device creation and pipeline compilation stay outside each benchmark point."
@@ -391,17 +414,19 @@ export function ComputeMode() {
         </div>
 
         {gpuUnavailable && (
-          <p className="mt-5 rounded-xl border border-amber-900/50 bg-amber-950/20 p-4 text-sm leading-6 text-amber-200">
-            {gpuUnavailable} CPU measurements will still run. Open this page in a WebGPU-capable browser over HTTPS to enable GPU comparisons.
+          <p className="mt-5 rounded-md border edge-warning fill-warning p-4 text-sm leading-6 tone-warning">
+            {gpuUnavailable} CPU measurements will still run. Open this page in a WebGPU-capable
+            browser over HTTPS to enable GPU comparisons.
           </p>
         )}
         {gridGpuUnavailable && (
-          <p className="mt-5 rounded-xl border border-amber-900/50 bg-amber-950/20 p-4 text-sm leading-6 text-amber-200">
-            WebGPU naive is available, but the uniform-grid backend could not initialize: {gridGpuUnavailable}
+          <p className="mt-5 rounded-md border edge-warning fill-warning p-4 text-sm leading-6 tone-warning">
+            WebGPU naive is available, but the uniform-grid backend could not initialize:{" "}
+            {gridGpuUnavailable}
           </p>
         )}
         {error && (
-          <p className="mt-5 rounded-xl border border-red-900/50 bg-red-950/30 p-4 text-sm leading-6 text-red-300">
+          <p className="mt-5 rounded-md border edge-destructive fill-destructive p-4 text-sm leading-6 tone-destructive">
             {error}
           </p>
         )}
@@ -411,37 +436,44 @@ export function ComputeMode() {
         </div>
 
         {progress < COUNTS.length && !error && (
-          <p className="mt-4 text-sm text-zinc-500">
-            Measuring {progress + 1} of {COUNTS.length} deterministic scenes · median of {SAMPLES} samples per backend…
+          <p className="mt-4 text-sm text-muted-foreground">
+            Measuring {progress + 1} of {COUNTS.length} deterministic scenes, median of {SAMPLES}{" "}
+            samples per backend…
           </p>
         )}
       </section>
 
-      <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950/70">
-        <div className="border-b border-zinc-800 px-5 py-4 sm:px-7">
-          <h2 className="font-semibold text-zinc-100">Four-way timing comparison</h2>
-          <p className="mt-1 max-w-4xl text-sm leading-6 text-zinc-500">
-            CPU values time minimal scalar-return WASM entry points. GPU totals include per-point preparation, upload, dispatch, synchronization, readback, and decoding; device and pipeline creation are excluded.
+      <section className="overflow-hidden rounded-md border border-border bg-muted/30">
+        <div className="border-b border-border px-5 py-4 sm:px-7">
+          <h2 className="text-lg font-semibold">Four-way timing comparison</h2>
+          <p className="mt-1 max-w-4xl text-sm leading-6 text-muted-foreground">
+            CPU values time minimal scalar-return WASM entry points. GPU totals include per-point
+            preparation, upload, dispatch, synchronization, readback, and decoding; device and
+            pipeline creation are excluded.
           </p>
         </div>
         <LabTable columns={TIMING_COLUMNS} rows={rows} rowKey="objects" minWidth="72rem" />
       </section>
 
-      <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950/70">
-        <div className="border-b border-zinc-800 px-5 py-4 sm:px-7">
-          <h2 className="font-semibold text-zinc-100">Uniform-grid work parity</h2>
-          <p className="mt-1 max-w-4xl text-sm leading-6 text-zinc-500">
-            Rust and WebGPU insert each body into every touched cell and globally deduplicate candidate pairs before exact AABB tests. Equal work counters are a stronger check than equal final overlap counts alone.
+      <section className="overflow-hidden rounded-md border border-border bg-muted/30">
+        <div className="border-b border-border px-5 py-4 sm:px-7">
+          <h2 className="text-lg font-semibold">Uniform-grid work parity</h2>
+          <p className="mt-1 max-w-4xl text-sm leading-6 text-muted-foreground">
+            Rust and WebGPU insert each body into every touched cell and globally deduplicate
+            candidate pairs before exact AABB tests. Equal work counters are a stronger check than
+            equal final overlap counts alone.
           </p>
         </div>
         <LabTable columns={GRID_WORK_COLUMNS} rows={rows} rowKey="objects" minWidth="70rem" />
       </section>
 
-      <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950/70">
-        <div className="border-b border-zinc-800 px-5 py-4 sm:px-7">
-          <h2 className="font-semibold text-zinc-100">GPU cost breakdown</h2>
-          <p className="mt-1 max-w-4xl text-sm leading-6 text-zinc-500">
-            Pass-only values require the adapter's timestamp-query feature. Submit→map contains queueing, compute, copies, synchronization, and mapping, so it is not additive with the pass columns.
+      <section className="overflow-hidden rounded-md border border-border bg-muted/30">
+        <div className="border-b border-border px-5 py-4 sm:px-7">
+          <h2 className="text-lg font-semibold">GPU cost breakdown</h2>
+          <p className="mt-1 max-w-4xl text-sm leading-6 text-muted-foreground">
+            Pass-only values require the adapter's timestamp-query feature. Submit→map contains
+            queueing, compute, copies, synchronization, and mapping, so it is not additive with the
+            pass columns.
           </p>
         </div>
         <LabTable columns={GPU_COST_COLUMNS} rows={rows} rowKey="objects" minWidth="76rem" />
@@ -450,36 +482,66 @@ export function ComputeMode() {
       <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <ComputeNote
           title="Algorithmic gain on CPU"
-          copy={finalRow ? `At ${finalRow.objects.toLocaleString()} objects, CPU grid is ${formatRatio(finalRow.cpuNaiveMs / finalRow.cpuGridMs)} relative to CPU naive.` : "Measures how much the uniform grid gains without changing hardware."}
+          copy={
+            finalRow
+              ? `At ${finalRow.objects.toLocaleString()} objects, CPU grid is ${formatRatio(finalRow.cpuNaiveMs / finalRow.cpuGridMs)} relative to CPU naive.`
+              : "Measures how much the uniform grid gains without changing hardware."
+          }
         />
         <ComputeNote
           title="Parallelism gain for naive"
-          copy={naiveGpuCrossover ? `End-to-end WebGPU brute force first beats CPU brute force at the measured ${naiveGpuCrossover.objects.toLocaleString()}-object point.` : "No parity-valid end-to-end WebGPU brute-force crossover has appeared yet."}
+          copy={
+            naiveGpuCrossover
+              ? `End-to-end WebGPU brute force first beats CPU brute force at the measured ${naiveGpuCrossover.objects.toLocaleString()}-object point.`
+              : "No parity-valid end-to-end WebGPU brute-force crossover has appeared yet."
+          }
         />
         <ComputeNote
           title="Parallelism gain for grid"
-          copy={gridGpuCrossover ? `End-to-end WebGPU grid first beats CPU grid at the measured ${gridGpuCrossover.objects.toLocaleString()}-object point.` : "No parity-and-work-valid end-to-end WebGPU-grid crossover has appeared yet."}
+          copy={
+            gridGpuCrossover
+              ? `End-to-end WebGPU grid first beats CPU grid at the measured ${gridGpuCrossover.objects.toLocaleString()}-object point.`
+              : "No parity-and-work-valid end-to-end WebGPU-grid crossover has appeared yet."
+          }
         />
         <ComputeNote
           title="Combined gain"
-          copy={finalRow?.gpuGrid && finalRow.gridPairParity === true && finalRow.gridWorkParity === true ? `At the largest scene, WebGPU grid is ${formatRatio(finalRow.cpuNaiveMs / finalRow.gpuGrid.totalMs)} relative to CPU naive.` : "Combines algorithmic pruning with GPU parallelism once grid parity is proven."}
+          copy={
+            finalRow?.gpuGrid &&
+            finalRow.gridPairParity === true &&
+            finalRow.gridWorkParity === true
+              ? `At the largest scene, WebGPU grid is ${formatRatio(finalRow.cpuNaiveMs / finalRow.gpuGrid.totalMs)} relative to CPU naive.`
+              : "Combines algorithmic pruning with GPU parallelism once grid parity is proven."
+          }
         />
       </section>
 
-      <section className="rounded-3xl border border-zinc-800 bg-zinc-900/25 p-5 sm:p-7">
-        <h2 className="text-lg font-semibold text-zinc-100">Measurement contract</h2>
-        <div className="mt-4 grid gap-4 text-sm leading-6 text-zinc-500 md:grid-cols-2">
+      <section className="rounded-md border border-border bg-muted/40 p-5 sm:p-7">
+        <h2 className="text-lg font-semibold">Measurement contract</h2>
+        <div className="mt-4 grid gap-4 text-sm leading-6 text-muted-foreground md:grid-cols-2">
           <p>
-            Scene generation stays in Rust with seed 42, fixed 0.6 half-extents, and a {CELL_SIZE}-unit grid. World volume grows with object count so average density stays roughly stable. Every collision-layer combination is enabled before oracle snapshots, and Rust naive remains the final pair-set reference.
+            Scene generation stays in Rust with seed 42, fixed 0.6 half-extents, and a {CELL_SIZE}
+            -unit grid. World volume grows with object count so average density stays roughly
+            stable. Every collision-layer combination is enabled before oracle snapshots, and Rust
+            naive remains the final pair-set reference.
           </p>
           <p>
-            CPU timings use minimal Rust/WASM methods that run only the selected broad phase and return the overlap count; scene generation and JSON snapshots are outside the timer. GPU totals begin before per-point buffer preparation and include upload, dispatch, synchronization, readback, and decoding.
+            CPU timings use minimal Rust/WASM methods that run only the selected broad phase and
+            return the overlap count; scene generation and JSON snapshots are outside the timer. GPU
+            totals begin before per-point buffer preparation and include upload, dispatch,
+            synchronization, readback, and decoding.
           </p>
           <p>
-            The WebGPU grid uses CPU-prepared integer cell ranges solely to preserve Rust's floor-based spatial-hash mapping exactly from the same f32 AABBs. That O(n) preparation is included in GPU total time. Cell membership insertion, candidate traversal, global pair deduplication, exact AABB tests, and overlap recording execute on the GPU.
+            The WebGPU grid uses CPU-prepared integer cell ranges solely to preserve Rust's
+            floor-based spatial-hash mapping exactly from the same f32 AABBs. That O(n) preparation
+            is included in GPU total time. Cell membership insertion, candidate traversal, global
+            pair deduplication, exact AABB tests, and overlap recording execute on the GPU.
           </p>
           <p>
-            Grid correctness is deliberately stronger than final-pair parity: the GPU must also reproduce Rust's number of occupied cells and unique exact AABB tests. Performance rows remain visible on mismatch for diagnosis, but mismatching GPU results are excluded from “fastest” and crossover claims.
+            Grid correctness is deliberately stronger than final-pair parity: the GPU must also
+            reproduce Rust's number of occupied cells and unique exact AABB tests. Performance rows
+            remain visible on mismatch for diagnosis, but mismatching GPU results are excluded from
+            “fastest” and crossover claims.
           </p>
         </div>
       </section>
@@ -635,32 +697,32 @@ function TimingChart({ rows }: { rows: ComputeRow[] }) {
     {
       key: "cpu-naive",
       label: "CPU/WASM naive",
-      stroke: "#a1a1aa",
+      stroke: "var(--muted-foreground)",
       value: (row: ComputeRow) => row.cpuNaiveMs,
     },
     {
       key: "gpu-naive",
       label: "WebGPU naive",
-      stroke: "#22d3ee",
+      stroke: "var(--chart-4)",
       value: (row: ComputeRow) => row.gpuNaive?.totalMs ?? null,
     },
     {
       key: "cpu-grid",
       label: "CPU/WASM grid",
-      stroke: "#f59e0b",
+      stroke: "var(--chart-5)",
       value: (row: ComputeRow) => row.cpuGridMs,
     },
     {
       key: "gpu-grid",
       label: "WebGPU grid",
-      stroke: "#34d399",
+      stroke: "var(--chart-3)",
       value: (row: ComputeRow) => row.gpuGrid?.totalMs ?? null,
     },
   ] as const;
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap gap-4 text-xs text-zinc-500">
+      <div className="mb-4 flex flex-wrap gap-4 text-xs text-muted-foreground">
         {series.map((entry) => (
           <span key={entry.key} className="inline-flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: entry.stroke }} />
@@ -681,16 +743,22 @@ function TimingChart({ rows }: { rows: ComputeRow[] }) {
             width={plotWidth}
             height={plotHeight}
             rx="12"
-            fill="#09090b"
-            stroke="#27272a"
+            fill="var(--background)"
+            stroke="var(--border)"
           />
           {[0, 0.25, 0.5, 0.75, 1].map((fraction) => {
             const value = Math.pow(10, minLog + (maxLog - minLog) * fraction);
             const lineY = top + plotHeight * (1 - fraction);
             return (
               <g key={fraction}>
-                <line x1={left} x2={width - right} y1={lineY} y2={lineY} stroke="#27272a" />
-                <text x={left - 10} y={lineY + 4} textAnchor="end" fill="#71717a" fontSize="11">
+                <line x1={left} x2={width - right} y1={lineY} y2={lineY} stroke="var(--border)" />
+                <text
+                  x={left - 10}
+                  y={lineY + 4}
+                  textAnchor="end"
+                  fill="var(--muted-foreground)"
+                  fontSize="11"
+                >
                   {formatAxisMs(value)}
                 </text>
               </g>
@@ -702,7 +770,7 @@ function TimingChart({ rows }: { rows: ComputeRow[] }) {
               x={x(index)}
               y={height - 20}
               textAnchor="middle"
-              fill="#71717a"
+              fill="var(--muted-foreground)"
               fontSize="12"
             >
               {formatCount(row.objects)}
@@ -713,10 +781,10 @@ function TimingChart({ rows }: { rows: ComputeRow[] }) {
             y={height / 2}
             transform={`rotate(-90 16 ${height / 2})`}
             textAnchor="middle"
-            fill="#71717a"
+            fill="var(--muted-foreground)"
             fontSize="12"
           >
-            milliseconds · log scale
+            milliseconds, log scale
           </text>
           {series.map((entry) => {
             const points = rows
@@ -734,7 +802,13 @@ function TimingChart({ rows }: { rows: ComputeRow[] }) {
                 {rows.map((row, index) => {
                   const value = entry.value(row);
                   return value == null ? null : (
-                    <circle key={row.objects} cx={x(index)} cy={y(value)} r="4" fill={entry.stroke} />
+                    <circle
+                      key={row.objects}
+                      cx={x(index)}
+                      cy={y(value)}
+                      r="4"
+                      fill={entry.stroke}
+                    />
                   );
                 })}
               </g>
@@ -747,29 +821,29 @@ function TimingChart({ rows }: { rows: ComputeRow[] }) {
 }
 
 function ParityLabel({ value }: { value: boolean | null }) {
-  if (value == null) return <span className="text-zinc-600">—</span>;
+  if (value == null) return <span className="text-muted-foreground">none</span>;
   return value ? (
-    <span className="font-semibold text-emerald-300">exact</span>
+    <span className="font-semibold tone-success">exact</span>
   ) : (
-    <span className="font-semibold text-red-300">mismatch</span>
+    <span className="font-semibold tone-destructive">mismatch</span>
   );
 }
 
-function MetricCard({ label, value, detail }: { label: string; value: string; detail: string }) {
+function Outcome({ label, value, detail }: { label: string; value: string; detail: string }) {
   return (
-    <div className="rounded-2xl border border-zinc-800 bg-zinc-900/35 p-4">
-      <div className="text-xs font-semibold uppercase tracking-wide text-zinc-600">{label}</div>
-      <div className="mt-2 text-lg font-semibold text-zinc-100">{value}</div>
-      <p className="mt-2 text-xs leading-5 text-zinc-600">{detail}</p>
+    <div className="border-t border-border pt-3">
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className="mt-1 text-sm font-semibold text-foreground">{value}</div>
+      <p className="mt-1 text-xs leading-5 text-muted-foreground">{detail}</p>
     </div>
   );
 }
 
 function ComputeNote({ title, copy }: { title: string; copy: string }) {
   return (
-    <div className="rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
-      <h3 className="font-semibold text-zinc-200">{title}</h3>
-      <p className="mt-2 text-sm leading-6 text-zinc-500">{copy}</p>
+    <div className="rounded-md border border-border bg-muted/30 p-5">
+      <h3 className="font-semibold text-foreground">{title}</h3>
+      <p className="mt-2 text-sm leading-6 text-muted-foreground">{copy}</p>
     </div>
   );
 }
@@ -786,7 +860,7 @@ function formatSetup(
 }
 
 function formatRatio(ratio: number) {
-  if (!Number.isFinite(ratio)) return "—";
+  if (!Number.isFinite(ratio)) return "none";
   if (ratio >= 1) return `${ratio.toFixed(ratio >= 10 ? 1 : 2)}× faster`;
   return `${(1 / ratio).toFixed(2)}× slower`;
 }

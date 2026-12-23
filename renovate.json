@@ -1,6 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>moritzbrantner/coding-agent-conventions"],
+  "extends": [
+    "github>moritzbrantner/coding-agent-conventions"
+  ],
   "packageRules": [
     {
       "description": "Crates pinned to one commit of the same git repository share types, so their pins must move together.",
@@ -21,6 +23,16 @@
         "/-kernels$/"
       ],
       "groupName": "rust-kernels crates"
+    },
+    {
+      "description": "Pinned to the dist branch; a digest update would move it to a source commit.",
+      "matchPackageNames": [
+        "@moritzbrantner/ui"
+      ],
+      "matchUpdateTypes": [
+        "digest"
+      ],
+      "enabled": false
     }
   ],
   "platformAutomerge": true

@@ -1,10 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type {
-  parseCapabilityLedger,
-  parseSegmentWork,
-} from "./parse-capability-ledger";
+import type { parseCapabilityLedger, parseSegmentWork } from "./parse-capability-ledger";
 import styles from "./capability-ledger.module.css";
 
 const messages = {
@@ -18,7 +15,7 @@ const messages = {
     theme: "Appearance",
     light: "Light",
     dark: "Dark",
-    system: "System",
+    system: "Like the page",
     source: "Source",
     api: "World API",
     acceptance: "Global reference acceptance",
@@ -42,6 +39,7 @@ const messages = {
     reference: "Reference acceptance",
     yes: "yes",
     no: "no",
+    none: "none",
     note: "Wedge geometric mass properties do not change its solver origin or rotation restriction. Translation searches hold orientation fixed within each substep. Missing features remain explicitly listed.",
   },
   de: {
@@ -54,7 +52,7 @@ const messages = {
     theme: "Darstellung",
     light: "Hell",
     dark: "Dunkel",
-    system: "System",
+    system: "Wie die Seite",
     source: "Quelle",
     api: "World-API",
     acceptance: "Globale Referenzprüfung",
@@ -78,6 +76,7 @@ const messages = {
     reference: "Referenzprüfung",
     yes: "ja",
     no: "nein",
+    none: "keine",
     note: "Die geometrischen Masseneigenschaften des Keils ändern weder seinen Solver-Ursprung noch seine Rotationseinschränkung. Translationssuchen halten die Orientierung pro Teilschritt konstant. Fehlende Fähigkeiten bleiben ausdrücklich aufgeführt.",
   },
   es: {
@@ -90,7 +89,7 @@ const messages = {
     theme: "Apariencia",
     light: "Claro",
     dark: "Oscuro",
-    system: "Sistema",
+    system: "Como la página",
     source: "Fuente",
     api: "API World",
     acceptance: "Aceptación de referencia global",
@@ -114,6 +113,7 @@ const messages = {
     reference: "Aceptación de referencia",
     yes: "sí",
     no: "no",
+    none: "ninguna",
     note: "Las propiedades geométricas de masa de la cuña no cambian su origen del solver ni su restricción de rotación. Las búsquedas de traslación mantienen fija la orientación en cada subpaso. Las capacidades ausentes siguen indicadas explícitamente.",
   },
 };
@@ -194,9 +194,7 @@ export function CapabilityLedger({
           {copy.language}
           <select
             value={preferences.locale}
-            onChange={(event) =>
-              update({ ...preferences, locale: locale(event.target.value) })
-            }
+            onChange={(event) => update({ ...preferences, locale: locale(event.target.value) })}
           >
             <option value="en">English</option>
             <option value="de">Deutsch</option>
@@ -207,9 +205,7 @@ export function CapabilityLedger({
           {copy.theme}
           <select
             value={preferences.theme}
-            onChange={(event) =>
-              update({ ...preferences, theme: theme(event.target.value) })
-            }
+            onChange={(event) => update({ ...preferences, theme: theme(event.target.value) })}
           >
             <option value="system">{copy.system}</option>
             <option value="light">{copy.light}</option>
@@ -222,14 +218,12 @@ export function CapabilityLedger({
       <p>
         {copy.api}:{" "}
         <code>
-          {ledger.world} · {ledger.scalar} · {ledger.worldApiStatus}
+          {ledger.world}, {ledger.scalar}, {ledger.worldApiStatus}
         </code>
       </p>
       <p>
         {copy.acceptance}:{" "}
-        <code data-testid="physics-engine-reference-acceptance">
-          {ledger.referenceAcceptance}
-        </code>
+        <code data-testid="physics-engine-reference-acceptance">{ledger.referenceAcceptance}</code>
       </p>
       <p>
         {copy.source}:{" "}
@@ -376,10 +370,10 @@ export function CapabilityLedger({
                     <code>{pair.referenceAcceptance}</code>
                   </td>
                   <td data-testid="physics-engine-segment-distances">
-                    {work ? number.format(work.distances) : "—"}
+                    {work ? number.format(work.distances) : copy.none}
                   </td>
                   <td data-testid="physics-engine-segment-features">
-                    {work ? number.format(work.features) : "—"}
+                    {work ? number.format(work.features) : copy.none}
                   </td>
                 </tr>
               );

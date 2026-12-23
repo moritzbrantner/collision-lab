@@ -5,15 +5,10 @@ import {
   physics_engine_capabilities_json,
   physics_engine_primitive_matrix_json,
 } from "../../../lib/wasm-pkg/collision_wasm.js";
-import {
-  parseCapabilityLedger,
-  parseSegmentWork,
-} from "./parse-capability-ledger.ts";
+import { parseCapabilityLedger, parseSegmentWork } from "./parse-capability-ledger.ts";
 
 initSync({
-  module: readFileSync(
-    new URL("../../../lib/wasm-pkg/collision_wasm_bg.wasm", import.meta.url),
-  ),
+  module: readFileSync(new URL("../../../lib/wasm-pkg/collision_wasm_bg.wasm", import.meta.url)),
 });
 
 function engineLedger() {
@@ -25,9 +20,9 @@ test("the actual WASM ledger parses without changing capability states", () => {
   const parsed = parseCapabilityLedger(JSON.stringify(raw));
   expect(parsed.shapes).toEqual(raw.shapes);
   expect(parsed.pairs).toHaveLength(10);
-  expect(
-    parsed.capabilities.find((entry) => entry.key === "rotationCcd")?.status,
-  ).toBe(raw.capabilities.rotationCcd);
+  expect(parsed.capabilities.find((entry) => entry.key === "rotationCcd")?.status).toBe(
+    raw.capabilities.rotationCcd,
+  );
 });
 
 test.each([
@@ -100,9 +95,7 @@ test.each([
 test("measured segment work comes from the actual WASM dispatch scenes", () => {
   const work = parseSegmentWork(physics_engine_primitive_matrix_json());
   expect(work).toHaveLength(10);
-  const sphereCapsule = work.find(
-    (pair) => pair.left === "sphere" && pair.right === "capsule",
-  );
+  const sphereCapsule = work.find((pair) => pair.left === "sphere" && pair.right === "capsule");
   expect(sphereCapsule?.distances).toBeGreaterThan(0);
   expect(sphereCapsule?.features).toBeGreaterThan(0);
 });

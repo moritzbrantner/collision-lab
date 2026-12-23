@@ -1,5 +1,9 @@
 "use client";
 
+import { Metric, RangeControl } from "./readouts";
+
+import { Button } from "@moritzbrantner/ui/components/stable/button";
+
 import { useEffect, useMemo, useState } from "react";
 
 import initWasm, { obb3_sat_json } from "../lib/wasm-pkg/collision_wasm";
@@ -47,8 +51,18 @@ const ORIGIN_X = 395;
 const ORIGIN_Y = 220;
 const WORLD_SCALE = 66;
 const BOX_EDGES = [
-  [0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 3],
-  [2, 6], [3, 7], [4, 5], [4, 6], [5, 7], [6, 7],
+  [0, 1],
+  [0, 2],
+  [0, 4],
+  [1, 3],
+  [1, 5],
+  [2, 3],
+  [2, 6],
+  [3, 7],
+  [4, 5],
+  [4, 6],
+  [5, 7],
+  [6, 7],
 ] as const;
 
 export function Obb3SatExplanation() {
@@ -83,12 +97,24 @@ export function Obb3SatExplanation() {
       const [leftRx, leftRy, leftRz] = LEFT.rotationDegrees.map(degreesToRadians) as Vec3;
       const next = JSON.parse(
         obb3_sat_json(
-          LEFT.center[0], LEFT.center[1], LEFT.center[2],
-          LEFT.halfExtents[0], LEFT.halfExtents[1], LEFT.halfExtents[2],
-          leftRx, leftRy, leftRz,
-          rightX, rightY, rightZ,
-          1.05, 0.72, 0.88,
-          degreesToRadians(rightPitch), degreesToRadians(rightYaw), degreesToRadians(rightRoll),
+          LEFT.center[0],
+          LEFT.center[1],
+          LEFT.center[2],
+          LEFT.halfExtents[0],
+          LEFT.halfExtents[1],
+          LEFT.halfExtents[2],
+          leftRx,
+          leftRy,
+          leftRz,
+          rightX,
+          rightY,
+          rightZ,
+          1.05,
+          0.72,
+          0.88,
+          degreesToRadians(rightPitch),
+          degreesToRadians(rightYaw),
+          degreesToRadians(rightRoll),
         ),
       ) as SatRelation3;
       setRelation(next);
@@ -107,7 +133,7 @@ export function Obb3SatExplanation() {
 
   if (error) {
     return (
-      <div className="rounded-2xl border border-red-900/60 bg-red-950/30 p-6 text-sm text-red-300">
+      <div className="rounded-md border edge-destructive fill-destructive p-6 text-sm tone-destructive">
         {error}
       </div>
     );
@@ -115,25 +141,22 @@ export function Obb3SatExplanation() {
 
   if (!ready || !relation || !selected) {
     return (
-      <div className="grid min-h-[34rem] place-items-center rounded-3xl border border-zinc-800 bg-zinc-950 text-sm text-zinc-500">
+      <div className="grid min-h-[34rem] place-items-center rounded-md border border-border bg-card text-sm text-muted-foreground">
         Loading the Rust 3D SAT relation…
       </div>
     );
   }
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
-      <div className="border-b border-zinc-800 p-5 sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-600">
-          Narrow phase · 3D OBB SAT
-        </p>
+    <section className="overflow-hidden rounded-md border border-border bg-card">
+      <div className="border-b border-border p-5 sm:p-6">
+        <p className="text-xs font-semibold text-muted-foreground">Narrow phase, 3D OBB SAT</p>
         <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-4xl">
-            <h2 className="text-2xl font-semibold text-zinc-100">
-              Six face axes are not enough in 3D. Edge pairs create nine more.
-            </h2>
-            <p className="mt-3 text-sm leading-6 text-zinc-500">
-              Rust evaluates the three local axes of A, the three local axes of B, and all nine A-edge × B-edge axes. One negative active projection overlap proves separation; only when every active axis passes do the boxes intersect or touch.
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
+              Rust evaluates the three local axes of A, the three local axes of B, and all nine
+              A-edge × B-edge axes. One negative active projection overlap proves separation; only
+              when every active axis passes do the boxes intersect or touch.
             </p>
           </div>
           <DecisionBadge overlaps={relation.overlaps} />
@@ -142,12 +165,21 @@ export function Obb3SatExplanation() {
 
       <div className="grid 2xl:grid-cols-[minmax(0,1fr)_27rem]">
         <div className="p-4 sm:p-6">
-          <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/25 p-2 sm:p-4">
-            <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label="3D oriented boxes and selected SAT axis" className="w-full">
-              <rect width={WIDTH} height={HEIGHT} rx="18" fill="#09090b" />
+          <div className="overflow-hidden rounded-md border border-border bg-muted/40 p-2 sm:p-4">
+            <svg
+              viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+              role="img"
+              aria-label="3D oriented boxes and selected SAT axis"
+              className="w-full"
+            >
+              <rect width={WIDTH} height={HEIGHT} rx="18" fill="var(--background)" />
               <WorldAxes />
-              <ObbWireframe shape={relation.left} label="A" stroke="#67e8f9" />
-              <ObbWireframe shape={relation.right} label="B" stroke={relation.overlaps ? "#fb7185" : "#e4e4e7"} />
+              <ObbWireframe shape={relation.left} label="A" stroke="var(--chart-4)" />
+              <ObbWireframe
+                shape={relation.right}
+                label="B"
+                stroke={relation.overlaps ? "var(--chart-2)" : "var(--foreground)"}
+              />
               {selected.active && <SelectedAxis relation={relation} axis={selected} />}
               <g transform="translate(82 405)">
                 <ProjectionStrip axis={selected} />
@@ -156,64 +188,126 @@ export function Obb3SatExplanation() {
           </div>
 
           <div className="mt-5 grid gap-4 md:grid-cols-3">
-            <Control label={`Move B on X · ${rightX.toFixed(2)}`} min={-0.2} max={4.2} step={0.05} value={rightX} onChange={setRightX} />
-            <Control label={`Move B on Y · ${rightY.toFixed(2)}`} min={-2.0} max={2.0} step={0.05} value={rightY} onChange={setRightY} />
-            <Control label={`Move B on Z · ${rightZ.toFixed(2)}`} min={-2.0} max={2.0} step={0.05} value={rightZ} onChange={setRightZ} />
-            <Control label={`Pitch X · ${rightPitch.toFixed(0)}°`} min={-80} max={80} step={1} value={rightPitch} onChange={setRightPitch} />
-            <Control label={`Yaw Y · ${rightYaw.toFixed(0)}°`} min={-80} max={80} step={1} value={rightYaw} onChange={setRightYaw} />
-            <Control label={`Roll Z · ${rightRoll.toFixed(0)}°`} min={-80} max={80} step={1} value={rightRoll} onChange={setRightRoll} />
+            <RangeControl
+              label="Move B on X"
+              display={`${rightX.toFixed(2)}`}
+              min={-0.2}
+              max={4.2}
+              step={0.05}
+              value={rightX}
+              onChange={setRightX}
+            />
+            <RangeControl
+              label="Move B on Y"
+              display={`${rightY.toFixed(2)}`}
+              min={-2.0}
+              max={2.0}
+              step={0.05}
+              value={rightY}
+              onChange={setRightY}
+            />
+            <RangeControl
+              label="Move B on Z"
+              display={`${rightZ.toFixed(2)}`}
+              min={-2.0}
+              max={2.0}
+              step={0.05}
+              value={rightZ}
+              onChange={setRightZ}
+            />
+            <RangeControl
+              label="Pitch X"
+              display={`${rightPitch.toFixed(0)}°`}
+              min={-80}
+              max={80}
+              step={1}
+              value={rightPitch}
+              onChange={setRightPitch}
+            />
+            <RangeControl
+              label="Yaw Y"
+              display={`${rightYaw.toFixed(0)}°`}
+              min={-80}
+              max={80}
+              step={1}
+              value={rightYaw}
+              onChange={setRightYaw}
+            />
+            <RangeControl
+              label="Roll Z"
+              display={`${rightRoll.toFixed(0)}°`}
+              min={-80}
+              max={80}
+              step={1}
+              value={rightRoll}
+              onChange={setRightRoll}
+            />
           </div>
         </div>
 
-        <aside className="border-t border-zinc-800 p-5 2xl:border-l 2xl:border-t-0">
+        <aside className="border-t border-border p-5 2xl:border-l 2xl:border-t-0">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-600">Candidate axis</p>
-              <h3 className="mt-2 font-mono text-xl font-semibold text-zinc-100">{selected.label}</h3>
+              <h3 className="font-mono text-xl font-semibold text-foreground">{selected.label}</h3>
             </div>
-            <span className="font-mono text-xs text-zinc-600">{axisIndex + 1} / 15</span>
+            <span className="font-mono text-xs text-muted-foreground">{axisIndex + 1} / 15</span>
           </div>
 
           <div className="mt-4 flex flex-wrap gap-2">
             <Metric label="active" value={`${relation.activeAxisCount}/15`} />
-            <Metric label="critical" value={relation.axes[relation.criticalAxis]?.label ?? "—"} />
+            <Metric
+              label="critical"
+              value={relation.axes[relation.criticalAxis]?.label ?? "none"}
+            />
           </div>
 
           <div className="mt-5 grid grid-cols-3 gap-2">
             {relation.axes.map((axis) => (
-              <button
+              <Button
                 key={axis.index}
-                type="button"
+                variant="outline"
+                aria-pressed={axis.index === axisIndex}
                 onClick={() => setAxisIndex(axis.index)}
-                className={`min-h-16 rounded-xl border p-2 text-left transition ${axis.index === axisIndex ? "border-zinc-500 bg-zinc-900" : "border-zinc-800 bg-zinc-950 hover:border-zinc-700"} ${axis.active ? "" : "opacity-45"}`}
+                className={`h-auto min-h-16 flex-col items-stretch gap-0 p-2 text-left ${axis.index === axisIndex ? "border-primary bg-muted" : ""} ${axis.active ? "" : "opacity-45"}`}
               >
                 <div className="flex items-start justify-between gap-1">
-                  <span className="break-all font-mono text-[10px] font-semibold text-zinc-200">{axis.label}</span>
-                  {axis.critical && <span className="text-[8px] font-semibold uppercase text-violet-300">C</span>}
+                  <span className="break-all font-mono text-xs font-semibold text-foreground">
+                    {axis.label}
+                  </span>
+                  {axis.critical && <span className="text-xs font-semibold tone-violet">C</span>}
                 </div>
-                <div className={`mt-2 font-mono text-[10px] ${!axis.active ? "text-zinc-600" : axis.separating ? "text-red-300" : "text-emerald-300"}`}>
+                <div
+                  className={`mt-2 font-mono text-xs ${!axis.active ? "text-muted-foreground" : axis.separating ? "tone-destructive" : "tone-success"}`}
+                >
                   {axis.active ? formatSigned(axis.signedOverlap) : "parallel"}
                 </div>
-              </button>
+              </Button>
             ))}
           </div>
 
-          <div className={`mt-5 rounded-xl border p-4 ${selected.active && selected.separating ? "border-red-900/60 bg-red-950/25" : "border-zinc-800 bg-zinc-900/45"}`}>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-600">Rust projection test</p>
+          <div
+            className={`mt-5 rounded-md border p-4 ${selected.active && selected.separating ? "edge-destructive fill-destructive" : "border-border bg-muted/40"}`}
+          >
+            <p className="text-xs font-semibold text-muted-foreground">Rust projection test</p>
             {!selected.active ? (
-              <p className="mt-3 text-sm leading-6 text-zinc-400">
-                These two edge directions are parallel or nearly parallel, so their cross product has no usable length. Rust marks this candidate inactive; it contributes no independent separating direction.
+              <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                These two edge directions are parallel or nearly parallel, so their cross product
+                has no usable length. Rust marks this candidate inactive; it contributes no
+                independent separating direction.
               </p>
             ) : (
               <>
-                <div className="mt-3 font-mono text-sm text-zinc-200">rA + rB − |Δc·axis|</div>
-                <div className="mt-2 font-mono text-sm text-zinc-400">
-                  {selected.leftRadius.toFixed(3)} + {selected.rightRadius.toFixed(3)} − {selected.centerDistance.toFixed(3)}
+                <div className="mt-3 font-mono text-sm text-foreground">rA + rB − |Δc·axis|</div>
+                <div className="mt-2 font-mono text-sm text-muted-foreground">
+                  {selected.leftRadius.toFixed(3)} + {selected.rightRadius.toFixed(3)} −{" "}
+                  {selected.centerDistance.toFixed(3)}
                 </div>
-                <div className={`mt-2 font-mono text-lg font-semibold ${selected.separating ? "text-red-300" : "text-emerald-300"}`}>
+                <div
+                  className={`mt-2 font-mono text-lg font-semibold ${selected.separating ? "tone-destructive" : "tone-success"}`}
+                >
                   = {formatSigned(selected.signedOverlap)}
                 </div>
-                <p className="mt-3 text-xs leading-5 text-zinc-500">
+                <p className="mt-3 text-xs leading-5 text-muted-foreground">
                   {selected.separating
                     ? "Negative: this one axis is a complete proof that the 3D boxes are separated."
                     : "Non-negative: the projections overlap or touch here, so SAT still needs every other active candidate axis."}
@@ -222,15 +316,15 @@ export function Obb3SatExplanation() {
             )}
           </div>
 
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            <Metric label="axis x" value={selected.active ? selected.axis[0].toFixed(3) : "—"} />
-            <Metric label="axis y" value={selected.active ? selected.axis[1].toFixed(3) : "—"} />
-            <Metric label="axis z" value={selected.active ? selected.axis[2].toFixed(3) : "—"} />
+          <div className="mt-4 grid gap-0">
+            <Metric label="axis x" value={selected.active ? selected.axis[0].toFixed(3) : "none"} />
+            <Metric label="axis y" value={selected.active ? selected.axis[1].toFixed(3) : "none"} />
+            <Metric label="axis z" value={selected.active ? selected.axis[2].toFixed(3) : "none"} />
           </div>
 
-          <div className="mt-5 rounded-xl border border-zinc-800 bg-zinc-900/45 p-4">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-600">Whole SAT result</p>
-            <p className="mt-2 text-sm leading-6 text-zinc-300">
+          <div className="mt-5 rounded-md border border-border bg-muted/40 p-4">
+            <p className="text-xs font-semibold text-muted-foreground">Whole SAT result</p>
+            <p className="mt-2 text-sm leading-6 text-foreground">
               {relation.overlaps
                 ? `All ${relation.activeAxisCount} active axes pass. The boxes overlap or touch.`
                 : `${firstSeparator?.label ?? "An active axis"} has a projection gap, so the boxes are separated.`}
@@ -238,9 +332,25 @@ export function Obb3SatExplanation() {
           </div>
 
           <div className="mt-4 grid grid-cols-3 gap-2">
-            <button type="button" disabled={axisIndex === 0} onClick={() => setAxisIndex((value) => Math.max(0, value - 1))} className="rounded-lg border border-zinc-700 px-2 py-2 text-xs font-semibold text-zinc-300 disabled:opacity-30">← Prev</button>
-            <button type="button" onClick={() => setAxisIndex(relation.criticalAxis)} className="rounded-lg border border-violet-900/70 px-2 py-2 text-xs font-semibold text-violet-300">Critical</button>
-            <button type="button" disabled={axisIndex === 14} onClick={() => setAxisIndex((value) => Math.min(14, value + 1))} className="rounded-lg border border-zinc-700 px-2 py-2 text-xs font-semibold text-zinc-300 disabled:opacity-30">Next →</button>
+            <Button
+              size="sm"
+              disabled={axisIndex === 0}
+              onClick={() => setAxisIndex((value) => Math.max(0, value - 1))}
+              variant="outline"
+            >
+              ← Prev
+            </Button>
+            <Button size="sm" onClick={() => setAxisIndex(relation.criticalAxis)} variant="outline">
+              Critical
+            </Button>
+            <Button
+              size="sm"
+              disabled={axisIndex === 14}
+              onClick={() => setAxisIndex((value) => Math.min(14, value + 1))}
+              variant="outline"
+            >
+              Next →
+            </Button>
           </div>
         </aside>
       </div>
@@ -251,9 +361,9 @@ export function Obb3SatExplanation() {
 function WorldAxes() {
   const origin = project([0, 0, 0]);
   const axes: Array<{ label: string; point: Vec3; stroke: string }> = [
-    { label: "X", point: [2.8, 0, 0], stroke: "#52525b" },
-    { label: "Y", point: [0, 2.3, 0], stroke: "#52525b" },
-    { label: "Z", point: [0, 0, 2.5], stroke: "#52525b" },
+    { label: "X", point: [2.8, 0, 0], stroke: "var(--muted-foreground)" },
+    { label: "Y", point: [0, 2.3, 0], stroke: "var(--muted-foreground)" },
+    { label: "Z", point: [0, 0, 2.5], stroke: "var(--muted-foreground)" },
   ];
   return (
     <g opacity="0.65">
@@ -261,8 +371,24 @@ function WorldAxes() {
         const end = project(point);
         return (
           <g key={label}>
-            <line x1={origin[0]} y1={origin[1]} x2={end[0]} y2={end[1]} stroke={stroke} strokeWidth="2" strokeDasharray="6 7" />
-            <text x={end[0] + 7} y={end[1] - 4} fill="#71717a" fontSize="11" fontWeight="700">{label}</text>
+            <line
+              x1={origin[0]}
+              y1={origin[1]}
+              x2={end[0]}
+              y2={end[1]}
+              stroke={stroke}
+              strokeWidth="2"
+              strokeDasharray="6 7"
+            />
+            <text
+              x={end[0] + 7}
+              y={end[1] - 4}
+              fill="var(--muted-foreground)"
+              fontSize="11"
+              fontWeight="700"
+            >
+              {label}
+            </text>
           </g>
         );
       })}
@@ -270,20 +396,56 @@ function WorldAxes() {
   );
 }
 
-function ObbWireframe({ shape, label, stroke }: { shape: Obb3View; label: string; stroke: string }) {
+function ObbWireframe({
+  shape,
+  label,
+  stroke,
+}: {
+  shape: Obb3View;
+  label: string;
+  stroke: string;
+}) {
   const corners = obbCorners(shape).map(project);
   const center = project(shape.center);
   return (
     <g>
       {BOX_EDGES.map(([left, right]) => (
-        <line key={`${left}-${right}`} x1={corners[left][0]} y1={corners[left][1]} x2={corners[right][0]} y2={corners[right][1]} stroke={stroke} strokeWidth="3" strokeOpacity="0.82" />
+        <line
+          key={`${left}-${right}`}
+          x1={corners[left][0]}
+          y1={corners[left][1]}
+          x2={corners[right][0]}
+          y2={corners[right][1]}
+          stroke={stroke}
+          strokeWidth="3"
+          strokeOpacity="0.82"
+        />
       ))}
       {shape.axes.map((axis, index) => {
         const end = project(add(shape.center, scale(axis, shape.halfExtents[index] + 0.35)));
-        return <line key={index} x1={center[0]} y1={center[1]} x2={end[0]} y2={end[1]} stroke={stroke} strokeWidth="2" opacity={0.55 + index * 0.15} />;
+        return (
+          <line
+            key={index}
+            x1={center[0]}
+            y1={center[1]}
+            x2={end[0]}
+            y2={end[1]}
+            stroke={stroke}
+            strokeWidth="2"
+            opacity={0.55 + index * 0.15}
+          />
+        );
       })}
       <circle cx={center[0]} cy={center[1]} r="5" fill={stroke} />
-      <text x={center[0] + 10} y={center[1] - 10} fill="#fafafa" fontSize="15" fontWeight="700">{label}</text>
+      <text
+        x={center[0] + 10}
+        y={center[1] - 10}
+        fill="var(--foreground)"
+        fontSize="15"
+        fontWeight="700"
+      >
+        {label}
+      </text>
     </g>
   );
 }
@@ -293,12 +455,37 @@ function SelectedAxis({ relation, axis }: { relation: SatRelation3; axis: SatAxi
   const start = project(add(midpoint, scale(axis.axis, -3.7)));
   const end = project(add(midpoint, scale(axis.axis, 3.7)));
   const labelPoint = project(add(midpoint, scale(axis.axis, 2.7)));
-  const stroke = axis.separating ? "#fb7185" : "#facc15";
+  const stroke = axis.separating ? "var(--chart-2)" : "var(--chart-5)";
   return (
     <g>
-      <line x1={start[0]} y1={start[1]} x2={end[0]} y2={end[1]} stroke={stroke} strokeWidth="3" strokeDasharray="10 7" />
-      <rect x={labelPoint[0] - 34} y={labelPoint[1] - 16} width="68" height="25" rx="7" fill="#09090b" stroke={stroke} />
-      <text x={labelPoint[0]} y={labelPoint[1] + 1} textAnchor="middle" fill={stroke} fontSize="10" fontWeight="700">{axis.label}</text>
+      <line
+        x1={start[0]}
+        y1={start[1]}
+        x2={end[0]}
+        y2={end[1]}
+        stroke={stroke}
+        strokeWidth="3"
+        strokeDasharray="10 7"
+      />
+      <rect
+        x={labelPoint[0] - 34}
+        y={labelPoint[1] - 16}
+        width="68"
+        height="25"
+        rx="7"
+        fill="var(--background)"
+        stroke={stroke}
+      />
+      <text
+        x={labelPoint[0]}
+        y={labelPoint[1] + 1}
+        textAnchor="middle"
+        fill={stroke}
+        fontSize="10"
+        fontWeight="700"
+      >
+        {axis.label}
+      </text>
     </g>
   );
 }
@@ -308,7 +495,9 @@ function ProjectionStrip({ axis }: { axis: SatAxis3 }) {
   if (!axis.active) {
     return (
       <g>
-        <text x="0" y="0" fill="#71717a" fontSize="11">Inactive cross axis · parallel edge directions create no independent projection.</text>
+        <text x="0" y="0" fill="var(--muted-foreground)" fontSize="11">
+          Inactive cross axis, parallel edge directions create no independent projection.
+        </text>
       </g>
     );
   }
@@ -321,39 +510,50 @@ function ProjectionStrip({ axis }: { axis: SatAxis3 }) {
   const bRight = bCenter + axis.rightRadius * scaleFactor;
   return (
     <g>
-      <text x="0" y="-12" fill="#52525b" fontSize="11">1D projections supplied by Rust for the selected axis</text>
-      <line x1="0" x2={width} y1="13" y2="13" stroke="#3f3f46" strokeWidth="2" />
-      <line x1={aLeft} x2={aRight} y1="7" y2="7" stroke="#67e8f9" strokeWidth="8" strokeLinecap="round" />
-      <line x1={bLeft} x2={bRight} y1="19" y2="19" stroke={axis.separating ? "#fb7185" : "#e4e4e7"} strokeWidth="8" strokeLinecap="round" />
-      <text x={aLeft} y="38" fill="#67e8f9" fontSize="10">A</text>
-      <text x={bRight - 8} y="38" fill={axis.separating ? "#fb7185" : "#e4e4e7"} fontSize="10">B</text>
+      <text x="0" y="-12" fill="var(--muted-foreground)" fontSize="11">
+        1D projections supplied by Rust for the selected axis
+      </text>
+      <line x1="0" x2={width} y1="13" y2="13" stroke="var(--border)" strokeWidth="2" />
+      <line
+        x1={aLeft}
+        x2={aRight}
+        y1="7"
+        y2="7"
+        stroke="var(--chart-4)"
+        strokeWidth="8"
+        strokeLinecap="round"
+      />
+      <line
+        x1={bLeft}
+        x2={bRight}
+        y1="19"
+        y2="19"
+        stroke={axis.separating ? "var(--chart-2)" : "var(--foreground)"}
+        strokeWidth="8"
+        strokeLinecap="round"
+      />
+      <text x={aLeft} y="38" fill="var(--chart-4)" fontSize="10">
+        A
+      </text>
+      <text
+        x={bRight - 8}
+        y="38"
+        fill={axis.separating ? "var(--chart-2)" : "var(--foreground)"}
+        fontSize="10"
+      >
+        B
+      </text>
     </g>
   );
 }
 
 function DecisionBadge({ overlaps }: { overlaps: boolean }) {
   return (
-    <span className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${overlaps ? "border-emerald-800 bg-emerald-950/40 text-emerald-300" : "border-red-900 bg-red-950/40 text-red-300"}`}>
+    <span
+      className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${overlaps ? "edge-success fill-success tone-success" : "edge-destructive fill-destructive tone-destructive"}`}
+    >
       {overlaps ? "overlap / touch" : "separated"}
     </span>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0 rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2">
-      <div className="text-[9px] font-semibold uppercase tracking-wide text-zinc-600">{label}</div>
-      <div className="mt-1 truncate font-mono text-xs text-zinc-300">{value}</div>
-    </div>
-  );
-}
-
-function Control({ label, min, max, step, value, onChange }: { label: string; min: number; max: number; step: number; value: number; onChange: (value: number) => void }) {
-  return (
-    <label className="block text-xs text-zinc-500">
-      <span className="mb-2 block font-medium text-zinc-400">{label}</span>
-      <input className="w-full accent-zinc-300" type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} />
-    </label>
   );
 }
 

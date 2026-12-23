@@ -41,9 +41,7 @@ jobs:
           bun-version: latest
       - run: bun install --frozen-lockfile
       - run: bun run wasm
-      - run: bun run test:physics-engine
-      - run: bun run typecheck
-      - run: bun run build
+      - run: bun run check
       - run: bunx playwright install --with-deps chromium
       - run: bun run test:e2e
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6

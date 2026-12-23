@@ -1,5 +1,9 @@
 "use client";
 
+import { Metric, RangeControl } from "./readouts";
+
+import { Button } from "@moritzbrantner/ui/components/stable/button";
+
 import { useEffect, useMemo, useState } from "react";
 
 import initWasm, {
@@ -69,7 +73,8 @@ const PAIRS: { id: PairKind; label: string; summary: string }[] = [
   {
     id: "sphere-aabb",
     label: "Sphere ↔ AABB",
-    summary: "Clamp the sphere center to the box, then compare that closest distance with the sphere radius.",
+    summary:
+      "Clamp the sphere center to the box, then compare that closest distance with the sphere radius.",
   },
   {
     id: "sphere-capsule",
@@ -79,7 +84,8 @@ const PAIRS: { id: PairKind; label: string; summary: string }[] = [
   {
     id: "capsule-capsule",
     label: "Capsule ↔ capsule",
-    summary: "Find the closest points on two finite segments, then compare their distance with the radius sum.",
+    summary:
+      "Find the closest points on two finite segments, then compare their distance with the radius sum.",
   },
 ];
 
@@ -138,14 +144,7 @@ export function CommonPrimitivesExplanation() {
         setRelation({
           kind,
           value: JSON.parse(
-            sphere_aabb_json(
-              ...SPHERE.center,
-              SPHERE.radius,
-              x,
-              y,
-              0,
-              ...BOX_HALF,
-            ),
+            sphere_aabb_json(...SPHERE.center, SPHERE.radius, x, y, 0, ...BOX_HALF),
           ) as SphereAabbRelation,
         });
       } else if (kind === "sphere-capsule") {
@@ -189,51 +188,82 @@ export function CommonPrimitivesExplanation() {
   }, [kind]);
 
   if (error) {
-    return <div className="rounded-2xl border border-red-900/60 bg-red-950/30 p-6 text-sm text-red-300">{error}</div>;
+    return (
+      <div className="rounded-md border edge-destructive fill-destructive p-6 text-sm tone-destructive">
+        {error}
+      </div>
+    );
   }
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
-      <div className="border-b border-zinc-800 p-5 sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-600">Narrow phase · Closest-point primitives</p>
-        <h2 className="mt-2 text-2xl font-semibold text-zinc-100">Capsules reduce curved collision to a segment-distance problem.</h2>
-        <p className="mt-3 max-w-4xl text-sm leading-6 text-zinc-500">
-          Many common primitive pairs share the same pattern: find the closest geometric features, measure their distance, then account for radius. The closest points, segment parameters, signed separation, and final collision decision below all come from Rust `geometry-kernels` through WebAssembly.
+    <section className="overflow-hidden rounded-md border border-border bg-card">
+      <div className="border-b border-border p-5 sm:p-6">
+        <p className="max-w-4xl text-sm leading-6 text-muted-foreground">
+          Many common primitive pairs share the same pattern: find the closest geometric features,
+          measure their distance, then account for radius. The closest points, segment parameters,
+          signed separation, and final collision decision below all come from Rust
+          `geometry-kernels` through WebAssembly.
         </p>
       </div>
 
-      <div className="border-b border-zinc-800 p-4 sm:px-6">
+      <div className="border-b border-border p-4 sm:px-6">
         <div className="flex flex-wrap gap-2">
           {PAIRS.map((pair) => (
-            <button
+            <Button
+              size="sm"
               key={pair.id}
-              type="button"
               onClick={() => setKind(pair.id)}
-              className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
-                pair.id === kind
-                  ? "border-zinc-200 bg-zinc-100 text-zinc-950"
-                  : "border-zinc-700 text-zinc-400 hover:border-zinc-500 hover:text-zinc-200"
-              }`}
+              variant={pair.id === kind ? "default" : "outline"}
             >
               {pair.label}
-            </button>
+            </Button>
           ))}
         </div>
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-500">{PAIRS.find((pair) => pair.id === kind)?.summary}</p>
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+          {PAIRS.find((pair) => pair.id === kind)?.summary}
+        </p>
       </div>
 
       {!ready || !relation || relation.kind !== kind ? (
-        <div className="grid min-h-[30rem] place-items-center text-sm text-zinc-500">Loading closest-point Rust kernels…</div>
+        <div className="grid min-h-[30rem] place-items-center text-sm text-muted-foreground">
+          Loading closest-point Rust kernels…
+        </div>
       ) : (
         <div className="grid xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="p-4 sm:p-6">
-            <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/25 p-2">
+            <div className="overflow-hidden rounded-md border border-border bg-muted/40 p-2">
               <PrimitiveDiagram relation={relation} />
             </div>
-            <div className={`mt-5 grid gap-4 ${kind === "sphere-aabb" ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}>
-              <RangeControl label="Move B · X" min={-2.5} max={3.2} step={0.05} value={x} onChange={setX} />
-              <RangeControl label="Move B · Y" min={-2.5} max={2.5} step={0.05} value={y} onChange={setY} />
-              {kind !== "sphere-aabb" && <RangeControl label="Rotate B" min={-90} max={90} step={1} value={angle} suffix="°" onChange={setAngle} />}
+            <div
+              className={`mt-5 grid gap-4 ${kind === "sphere-aabb" ? "sm:grid-cols-2" : "sm:grid-cols-3"}`}
+            >
+              <RangeControl
+                label="Move B on X"
+                min={-2.5}
+                max={3.2}
+                step={0.05}
+                value={x}
+                onChange={setX}
+              />
+              <RangeControl
+                label="Move B on Y"
+                min={-2.5}
+                max={2.5}
+                step={0.05}
+                value={y}
+                onChange={setY}
+              />
+              {kind !== "sphere-aabb" && (
+                <RangeControl
+                  label="Rotate B"
+                  min={-90}
+                  max={90}
+                  step={1}
+                  value={angle}
+                  display={`${angle.toFixed(0)}°`}
+                  onChange={setAngle}
+                />
+              )}
             </div>
           </div>
 
@@ -250,22 +280,26 @@ function PrimitiveInspector({ relation }: { relation: Relation }) {
   const decision = touching ? "touching" : values.overlaps ? "overlapping" : "separated";
 
   return (
-    <aside className="border-t border-zinc-800 p-5 sm:p-6 xl:border-l xl:border-t-0">
+    <aside className="border-t border-border p-5 sm:p-6 xl:border-l xl:border-t-0">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-zinc-600">Rust relation</p>
-          <h3 className="mt-2 text-xl font-semibold text-zinc-100">Closest features decide the pair.</h3>
+          <h3 className="text-xl font-semibold text-foreground">Closest points</h3>
         </div>
         <DecisionBadge overlaps={values.overlaps} touching={touching} label={decision} />
       </div>
 
-      <p className="mt-4 text-sm leading-6 text-zinc-400">{formulaCopy(relation.kind)}</p>
+      <p className="mt-4 text-sm leading-6 text-muted-foreground">{formulaCopy(relation.kind)}</p>
 
-      <dl className="mt-5 divide-y divide-zinc-800 border-y border-zinc-800 text-sm">
+      <dl className="mt-5 divide-y divide-border border-y border-border text-sm">
         <Metric label="Closest distance" value={format(values.distance)} />
-        <Metric label={relation.kind === "sphere-aabb" ? "Sphere radius" : "Radius sum"} value={format(values.radiusBoundary)} />
+        <Metric
+          label={relation.kind === "sphere-aabb" ? "Sphere radius" : "Radius sum"}
+          value={format(values.radiusBoundary)}
+        />
         <Metric label="Signed separation" value={format(values.signedSeparation)} />
-        {relation.kind === "sphere-capsule" && <Metric label="Capsule parameter t" value={format(relation.value.capsuleParameter)} />}
+        {relation.kind === "sphere-capsule" && (
+          <Metric label="Capsule parameter t" value={format(relation.value.capsuleParameter)} />
+        )}
         {relation.kind === "capsule-capsule" && (
           <>
             <Metric label="Left parameter t" value={format(relation.value.leftParameter)} />
@@ -274,15 +308,18 @@ function PrimitiveInspector({ relation }: { relation: Relation }) {
         )}
       </dl>
 
-      <div className="mt-5 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-600">What to notice</p>
-        <p className="mt-2 text-sm leading-6 text-zinc-300">
-          The yellow connector is not guessed by the SVG. Its endpoint or endpoints are the exact closest features returned by Rust. Negative signed separation means the inflated primitive surfaces overlap; zero means touching.
+      <div className="mt-5 rounded-md border border-border bg-muted/40 p-4">
+        <p className="text-xs font-semibold text-muted-foreground">What to notice</p>
+        <p className="mt-2 text-sm leading-6 text-foreground">
+          The yellow connector is not guessed by the SVG. Its endpoint or endpoints are the exact
+          closest features returned by Rust. Negative signed separation means the inflated primitive
+          surfaces overlap; zero means touching.
         </p>
       </div>
 
-      <p className="mt-5 text-xs leading-5 text-zinc-600">
-        React constructs the input shapes and projects returned coordinates. Closest-point solving and overlap semantics remain in `geometry-kernels`.
+      <p className="mt-5 text-xs leading-5 text-muted-foreground">
+        React constructs the input shapes and projects returned coordinates. Closest-point solving
+        and overlap semantics remain in `geometry-kernels`.
       </p>
     </aside>
   );
@@ -291,8 +328,13 @@ function PrimitiveInspector({ relation }: { relation: Relation }) {
 function PrimitiveDiagram({ relation }: { relation: Relation }) {
   const overlaps = relation.value.overlaps;
   return (
-    <svg viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`} role="img" aria-label="Closest-point primitive collision explanation" className="w-full">
-      <rect width={SVG_WIDTH} height={SVG_HEIGHT} rx="16" fill="#09090b" />
+    <svg
+      viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+      role="img"
+      aria-label="Closest-point primitive collision explanation"
+      className="w-full"
+    >
+      <rect width={SVG_WIDTH} height={SVG_HEIGHT} rx="16" fill="var(--background)" />
       <Grid />
 
       {relation.kind === "sphere-aabb" && (
@@ -308,7 +350,10 @@ function PrimitiveDiagram({ relation }: { relation: Relation }) {
         <>
           <SphereShape sphere={relation.value.sphere} fixed />
           <CapsuleShape capsule={relation.value.capsule} overlaps={overlaps} />
-          <ClosestConnector from={relation.value.sphere.center} to={relation.value.capsuleAxisPoint} />
+          <ClosestConnector
+            from={relation.value.sphere.center}
+            to={relation.value.capsuleAxisPoint}
+          />
           <Point point={relation.value.capsuleAxisPoint} />
         </>
       )}
@@ -317,13 +362,18 @@ function PrimitiveDiagram({ relation }: { relation: Relation }) {
         <>
           <CapsuleShape capsule={relation.value.left} fixed />
           <CapsuleShape capsule={relation.value.right} overlaps={overlaps} />
-          <ClosestConnector from={relation.value.leftAxisPoint} to={relation.value.rightAxisPoint} />
+          <ClosestConnector
+            from={relation.value.leftAxisPoint}
+            to={relation.value.rightAxisPoint}
+          />
           <Point point={relation.value.leftAxisPoint} />
           <Point point={relation.value.rightAxisPoint} />
         </>
       )}
 
-      <text x={30} y={SVG_HEIGHT - 18} fill="#52525b" fontSize="12">Yellow = closest-feature relation returned by Rust</text>
+      <text x={30} y={SVG_HEIGHT - 18} fill="var(--muted-foreground)" fontSize="12">
+        Yellow = closest-feature relation returned by Rust
+      </text>
     </svg>
   );
 }
@@ -331,8 +381,28 @@ function PrimitiveDiagram({ relation }: { relation: Relation }) {
 function Grid() {
   const lines = [];
   for (let value = -4; value <= 4; value += 1) {
-    lines.push(<line key={`x-${value}`} x1={sx(value)} y1={sy(4)} x2={sx(value)} y2={sy(-4)} stroke="#18181b" strokeWidth="1" />);
-    lines.push(<line key={`y-${value}`} x1={sx(-4)} y1={sy(value)} x2={sx(4)} y2={sy(value)} stroke="#18181b" strokeWidth="1" />);
+    lines.push(
+      <line
+        key={`x-${value}`}
+        x1={sx(value)}
+        y1={sy(4)}
+        x2={sx(value)}
+        y2={sy(-4)}
+        stroke="var(--card)"
+        strokeWidth="1"
+      />,
+    );
+    lines.push(
+      <line
+        key={`y-${value}`}
+        x1={sx(-4)}
+        y1={sy(value)}
+        x2={sx(4)}
+        y2={sy(value)}
+        stroke="var(--card)"
+        strokeWidth="1"
+      />,
+    );
   }
   return <g>{lines}</g>;
 }
@@ -344,9 +414,9 @@ function SphereShape({ sphere, fixed = false }: { sphere: Sphere; fixed?: boolea
         cx={sx(sphere.center[0])}
         cy={sy(sphere.center[1])}
         r={sphere.radius * SCALE}
-        fill={fixed ? "#164e63" : "#3f3f46"}
+        fill={fixed ? "var(--tint-blue)" : "var(--border)"}
         fillOpacity="0.5"
-        stroke={fixed ? "#67e8f9" : "#d4d4d8"}
+        stroke={fixed ? "var(--chart-4)" : "var(--foreground)"}
         strokeWidth="3"
       />
       <Point point={sphere.center} muted />
@@ -359,12 +429,32 @@ function AabbShape({ aabb, overlaps }: { aabb: { min: Vec3; max: Vec3 }; overlap
   const y = sy(aabb.max[1]);
   const width = (aabb.max[0] - aabb.min[0]) * SCALE;
   const height = (aabb.max[1] - aabb.min[1]) * SCALE;
-  return <rect x={x} y={y} width={width} height={height} rx="8" fill={overlaps ? "#7f1d1d" : "#3f3f46"} fillOpacity="0.45" stroke={overlaps ? "#f87171" : "#d4d4d8"} strokeWidth="3" />;
+  return (
+    <rect
+      x={x}
+      y={y}
+      width={width}
+      height={height}
+      rx="8"
+      fill={overlaps ? "var(--tint-red)" : "var(--border)"}
+      fillOpacity="0.45"
+      stroke={overlaps ? "var(--chart-2)" : "var(--foreground)"}
+      strokeWidth="3"
+    />
+  );
 }
 
-function CapsuleShape({ capsule, fixed = false, overlaps = false }: { capsule: Capsule; fixed?: boolean; overlaps?: boolean }) {
-  const stroke = fixed ? "#67e8f9" : overlaps ? "#f87171" : "#d4d4d8";
-  const fill = fixed ? "#164e63" : overlaps ? "#7f1d1d" : "#3f3f46";
+function CapsuleShape({
+  capsule,
+  fixed = false,
+  overlaps = false,
+}: {
+  capsule: Capsule;
+  fixed?: boolean;
+  overlaps?: boolean;
+}) {
+  const stroke = fixed ? "var(--chart-4)" : overlaps ? "var(--chart-2)" : "var(--foreground)";
+  const fill = fixed ? "var(--tint-blue)" : overlaps ? "var(--tint-red)" : "var(--border)";
   return (
     <g>
       <line
@@ -386,64 +476,74 @@ function CapsuleShape({ capsule, fixed = false, overlaps = false }: { capsule: C
         strokeWidth="3"
         strokeLinecap="round"
       />
-      <circle cx={sx(capsule.start[0])} cy={sy(capsule.start[1])} r={capsule.radius * SCALE} fill="none" stroke={stroke} strokeWidth="2" opacity="0.7" />
-      <circle cx={sx(capsule.end[0])} cy={sy(capsule.end[1])} r={capsule.radius * SCALE} fill="none" stroke={stroke} strokeWidth="2" opacity="0.7" />
+      <circle
+        cx={sx(capsule.start[0])}
+        cy={sy(capsule.start[1])}
+        r={capsule.radius * SCALE}
+        fill="none"
+        stroke={stroke}
+        strokeWidth="2"
+        opacity="0.7"
+      />
+      <circle
+        cx={sx(capsule.end[0])}
+        cy={sy(capsule.end[1])}
+        r={capsule.radius * SCALE}
+        fill="none"
+        stroke={stroke}
+        strokeWidth="2"
+        opacity="0.7"
+      />
     </g>
   );
 }
 
 function ClosestConnector({ from, to }: { from: Vec3; to: Vec3 }) {
-  return <line x1={sx(from[0])} y1={sy(from[1])} x2={sx(to[0])} y2={sy(to[1])} stroke="#facc15" strokeWidth="3" strokeDasharray="7 5" />;
+  return (
+    <line
+      x1={sx(from[0])}
+      y1={sy(from[1])}
+      x2={sx(to[0])}
+      y2={sy(to[1])}
+      stroke="var(--chart-5)"
+      strokeWidth="3"
+      strokeDasharray="7 5"
+    />
+  );
 }
 
 function Point({ point, muted = false }: { point: Vec3; muted?: boolean }) {
-  return <circle cx={sx(point[0])} cy={sy(point[1])} r="5" fill={muted ? "#a1a1aa" : "#fde047"} stroke="#09090b" strokeWidth="2" />;
+  return (
+    <circle
+      cx={sx(point[0])}
+      cy={sy(point[1])}
+      r="5"
+      fill={muted ? "var(--muted-foreground)" : "var(--chart-5)"}
+      stroke="var(--background)"
+      strokeWidth="2"
+    />
+  );
 }
 
-function RangeControl({
+function DecisionBadge({
+  overlaps,
+  touching,
   label,
-  min,
-  max,
-  step,
-  value,
-  suffix = "",
-  onChange,
 }: {
+  overlaps: boolean;
+  touching: boolean;
   label: string;
-  min: number;
-  max: number;
-  step: number;
-  value: number;
-  suffix?: string;
-  onChange: (value: number) => void;
 }) {
-  return (
-    <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-zinc-600">
-      <span className="flex items-center justify-between gap-3">
-        {label}
-        <span className="font-mono text-zinc-400">{format(value)}{suffix}</span>
-      </span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} className="mt-2 w-full accent-zinc-100" />
-    </label>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-4 py-2.5">
-      <dt className="text-zinc-500">{label}</dt>
-      <dd className="font-mono text-zinc-200">{value}</dd>
-    </div>
-  );
-}
-
-function DecisionBadge({ overlaps, touching, label }: { overlaps: boolean; touching: boolean; label: string }) {
   const classes = touching
-    ? "border-amber-800 bg-amber-950/40 text-amber-300"
+    ? "edge-warning fill-warning tone-warning"
     : overlaps
-      ? "border-red-900 bg-red-950/40 text-red-300"
-      : "border-emerald-900 bg-emerald-950/40 text-emerald-300";
-  return <span className={`rounded-full border px-3 py-1 text-xs font-semibold capitalize ${classes}`}>{label}</span>;
+      ? "edge-destructive fill-destructive tone-destructive"
+      : "edge-success fill-success tone-success";
+  return (
+    <span className={`rounded-full border px-3 py-1 text-xs font-semibold capitalize ${classes}`}>
+      {label}
+    </span>
+  );
 }
 
 function relationValues(relation: Relation) {
@@ -472,12 +572,20 @@ function relationValues(relation: Relation) {
 }
 
 function formulaCopy(kind: PairKind) {
-  if (kind === "sphere-aabb") return "Clamp the sphere center independently on X/Y/Z to the box. The sphere overlaps when that closest-point distance is no greater than its radius.";
-  if (kind === "sphere-capsule") return "Clamp the sphere center onto the finite capsule axis segment. The pair overlaps when the center-to-axis distance is no greater than the sphere radius plus capsule radius.";
+  if (kind === "sphere-aabb")
+    return "Clamp the sphere center independently on X/Y/Z to the box. The sphere overlaps when that closest-point distance is no greater than its radius.";
+  if (kind === "sphere-capsule")
+    return "Clamp the sphere center onto the finite capsule axis segment. The pair overlaps when the center-to-axis distance is no greater than the sphere radius plus capsule radius.";
   return "Solve the closest points on both finite capsule axes. The pair overlaps when that axis distance is no greater than the two capsule radii added together.";
 }
 
-function capsuleFromCenter(centerX: number, centerY: number, angleDegrees: number, halfLength: number, radius: number): Capsule {
+function capsuleFromCenter(
+  centerX: number,
+  centerY: number,
+  angleDegrees: number,
+  halfLength: number,
+  radius: number,
+): Capsule {
   const angle = (angleDegrees * Math.PI) / 180;
   const dx = Math.cos(angle) * halfLength;
   const dy = Math.sin(angle) * halfLength;
@@ -497,6 +605,6 @@ function sy(value: number) {
 }
 
 function format(value: number) {
-  if (!Number.isFinite(value)) return "—";
+  if (!Number.isFinite(value)) return "none";
   return value.toFixed(3);
 }

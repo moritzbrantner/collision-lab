@@ -1,5 +1,9 @@
 "use client";
 
+import { Metric } from "./readouts";
+
+import { Button } from "@moritzbrantner/ui/components/stable/button";
+
 import { useEffect, useRef, useState } from "react";
 
 type RendererKind = "three" | "three-webgpu" | "wgpu";
@@ -156,7 +160,11 @@ export function RendererComparison() {
         adapter.render(packed);
         const navigationToReadyMs = performance.now();
         const loadedResourceBytes = loadedBytesSince(resourceStart);
-        setStatus(profileMode ? "Profiling deterministic renderer workload…" : "Running deterministic scene");
+        setStatus(
+          profileMode
+            ? "Profiling deterministic renderer workload…"
+            : "Running deterministic scene",
+        );
 
         let frame = 0;
         let previousTimestamp: number | null = null;
@@ -175,7 +183,8 @@ export function RendererComparison() {
               try {
                 const value = await adapter.measureGpuFrame(lastInstances);
                 if (value === null || !Number.isFinite(value) || value < 0) {
-                  gpuTimingFailure = "A GPU timing sample did not complete; remaining GPU samples were skipped.";
+                  gpuTimingFailure =
+                    "A GPU timing sample did not complete; remaining GPU samples were skipped.";
                   adapter.abandonGpuTiming?.();
                   break;
                 }
@@ -282,7 +291,13 @@ export function RendererComparison() {
     setObjects(count);
   };
 
-  const updateQuery = ({ renderer, objects: nextObjects }: { renderer: RendererKind; objects: number }) => {
+  const updateQuery = ({
+    renderer,
+    objects: nextObjects,
+  }: {
+    renderer: RendererKind;
+    objects: number;
+  }) => {
     const params = new URLSearchParams(window.location.search);
     params.set("renderer", renderer);
     params.set("objects", String(nextObjects));
@@ -294,49 +309,47 @@ export function RendererComparison() {
   };
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
-      <div className="border-b border-zinc-800 p-5">
+    <section className="overflow-hidden rounded-md border border-border bg-card">
+      <div className="border-b border-border p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">
-              Same Rust scene · three renderer boundaries
-            </p>
-            <h2 className="mt-2 text-xl font-semibold text-zinc-100">Renderer comparison</h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-500">
-              All paths consume the same deterministic DemoWorld snapshots. The benchmark separates legacy Three.js/WebGL2, Three.js/WebGPU, and the Rust/WASM wgpu BrowserWebGPU path.
+            <h2 className="text-lg font-semibold">Same scene, three renderers</h2>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+              All paths consume the same deterministic DemoWorld snapshots. The benchmark separates
+              legacy Three.js/WebGL2, Three.js/WebGPU, and the Rust/WASM wgpu BrowserWebGPU path.
             </p>
           </div>
-          <div className="flex flex-wrap gap-1 rounded-xl border border-zinc-800 bg-zinc-900 p-1">
+          <div className="flex flex-wrap gap-1 rounded-md border border-border bg-muted p-1">
             {(Object.keys(RENDERER_LABELS) as RendererKind[]).map((kind) => (
-              <button
+              <Button
+                size="sm"
                 key={kind}
-                type="button"
                 onClick={() => selectRenderer(kind)}
                 aria-pressed={rendererKind === kind}
-                className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${rendererKind === kind ? "bg-zinc-100 text-zinc-950" : "text-zinc-400 hover:text-zinc-100"}`}
+                variant={rendererKind === kind ? "default" : "outline"}
               >
                 {RENDERER_LABELS[kind]}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span>Object tier:</span>
           {OBJECT_TIERS.map((count) => (
-            <button
+            <Button
+              size="sm"
               key={count}
-              type="button"
               onClick={() => selectObjects(count)}
               aria-pressed={objects === count}
-              className={`rounded-lg border px-2.5 py-1.5 font-mono transition ${objects === count ? "border-zinc-500 bg-zinc-800 text-zinc-100" : "border-zinc-800 text-zinc-500 hover:text-zinc-200"}`}
+              variant={objects === count ? "default" : "outline"}
             >
               {count.toLocaleString()}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
 
-      <div className="relative aspect-video bg-[#0c0d10]">
+      <div className="dark relative aspect-video bg-background text-foreground">
         <canvas
           key={rendererKind}
           ref={canvasRef}
@@ -345,29 +358,42 @@ export function RendererComparison() {
           className="h-full w-full"
           aria-label={`${RENDERER_LABELS[rendererKind]} collision renderer`}
         />
-        <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg border border-zinc-800 bg-zinc-950/90 px-3 py-2 text-xs text-zinc-400 backdrop-blur">
+        <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg border border-border bg-card/95 px-3 py-2 text-xs text-muted-foreground backdrop-blur">
           {rendererPath(rendererKind)}
         </div>
-        <div className="pointer-events-none absolute right-3 top-3 rounded-lg border border-zinc-800 bg-zinc-950/90 px-3 py-2 text-xs text-zinc-400 backdrop-blur">
-          {objects.toLocaleString()} bodies · 960×540 · {status}
+        <div className="pointer-events-none absolute right-3 top-3 rounded-lg border border-border bg-card/95 px-3 py-2 text-xs text-muted-foreground backdrop-blur">
+          {objects.toLocaleString()} bodies, 960×540, {status}
         </div>
       </div>
 
       {profile && (
-        <div className="border-t border-zinc-800 p-5" data-profile-result>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">Measured browser run</p>
-          <p className="mt-1 text-xs text-zinc-600">Actual backend: {profile.backend}</p>
-          <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-            <ProfileMetric label="Render CPU median" value={`${profile.renderCpuMs.median.toFixed(3)} ms`} />
-            <ProfileMetric label="Frame interval median" value={`${profile.frameIntervalMs.median.toFixed(3)} ms`} />
-            <ProfileMetric label="Renderer init" value={`${profile.rendererInitializationMs.toFixed(1)} ms`} />
-            <ProfileMetric
+        <div className="border-t border-border p-5" data-profile-result>
+          <p className="text-xs font-semibold text-muted-foreground">Measured browser run</p>
+          <p className="mt-1 text-xs text-muted-foreground">Actual backend: {profile.backend}</p>
+          <div className="mt-3 grid gap-x-6 text-sm sm:grid-cols-2">
+            <Metric
+              label="Render CPU median"
+              value={`${profile.renderCpuMs.median.toFixed(3)} ms`}
+            />
+            <Metric
+              label="Frame interval median"
+              value={`${profile.frameIntervalMs.median.toFixed(3)} ms`}
+            />
+            <Metric
+              label="Renderer init"
+              value={`${profile.rendererInitializationMs.toFixed(1)} ms`}
+            />
+            <Metric
               label="GPU median"
-              value={profile.gpuRenderMs ? `${profile.gpuRenderMs.median.toFixed(3)} ms` : "not available"}
+              value={
+                profile.gpuRenderMs
+                  ? `${profile.gpuRenderMs.median.toFixed(3)} ms`
+                  : "not available"
+              }
             />
           </div>
-          <p className="mt-3 text-xs leading-5 text-zinc-600">{profile.gpuTimingNote}</p>
-          <p className="mt-1 text-xs leading-5 text-zinc-600">{profile.note}</p>
+          <p className="mt-3 text-xs leading-5 text-muted-foreground">{profile.gpuTimingNote}</p>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">{profile.note}</p>
         </div>
       )}
     </section>
@@ -498,7 +524,9 @@ async function createThreeWebGpuRenderer(
   };
   if (backend.isWebGPUBackend !== true) {
     renderer.dispose();
-    throw new Error("Three.js WebGPURenderer fell back from WebGPU; refusing to mislabel the benchmark");
+    throw new Error(
+      "Three.js WebGPURenderer fell back from WebGPU; refusing to mislabel the benchmark",
+    );
   }
   const canMeasureGpu = profileMode && backend.trackTimestamp;
   backend.trackTimestamp = false;
@@ -644,7 +672,9 @@ function rendererPath(kind: RendererKind): string {
 function loadedBytesSince(startTime: number): number {
   return performance
     .getEntriesByType("resource")
-    .filter((entry): entry is PerformanceResourceTiming => entry instanceof PerformanceResourceTiming)
+    .filter(
+      (entry): entry is PerformanceResourceTiming => entry instanceof PerformanceResourceTiming,
+    )
     .filter((entry) => entry.startTime >= startTime)
     .reduce((total, entry) => total + Math.max(entry.encodedBodySize, entry.transferSize, 0), 0);
 }
@@ -672,19 +702,11 @@ function statistics(samples: number[]): Statistics {
   if (samples.length === 0) return { mean: 0, median: 0, p95: 0 };
   const sorted = [...samples].sort((left, right) => left - right);
   const mean = samples.reduce((sum, sample) => sum + sample, 0) / samples.length;
-  const percentile = (fraction: number) => sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * fraction))];
+  const percentile = (fraction: number) =>
+    sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * fraction))];
   return {
     mean,
     median: percentile(0.5),
     p95: percentile(0.95),
   };
-}
-
-function ProfileMetric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-3">
-      <dt className="text-xs text-zinc-500">{label}</dt>
-      <dd className="mt-1 font-mono text-zinc-200">{value}</dd>
-    </div>
-  );
 }
