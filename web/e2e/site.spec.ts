@@ -65,3 +65,14 @@ test("the theme choice survives a page change and a reload", async ({ page }) =>
   await page.reload();
   await expect(dark).toHaveCount(before ? 0 : 1);
 });
+
+test("a slow computer can leave the playground while it plays", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.getByRole("main").getByRole("button", { name: "Pause" })).toBeVisible();
+  const devtools = await page.context().newCDPSession(page);
+  await devtools.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+  const menu = page.getByRole("button", { name: "Menu" });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole("link", { name: "Costs", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/costs\/$/, { timeout: 15_000 });
+});

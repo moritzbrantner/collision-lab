@@ -7,7 +7,7 @@ import { Slider } from "@moritzbrantner/ui/components/stable/slider";
 import { Button } from "@moritzbrantner/ui/components/stable/button";
 import { NativeSelect } from "@moritzbrantner/ui/components/stable/native-select";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
@@ -311,7 +311,9 @@ export function InteractiveCollisionDemo({
       const world = worldRef.current;
       if (!world) return;
       try {
-        setSnapshot(JSON.parse(world.step_json(algorithm, FIXED_TIMESTEP_SECONDS)) as DemoSnapshot);
+        const next = JSON.parse(world.step_json(algorithm, FIXED_TIMESTEP_SECONDS)) as DemoSnapshot;
+        // An urgent update every frame would restart a pending navigation on a slow machine forever.
+        startTransition(() => setSnapshot(next));
         setError(null);
       } catch (reason) {
         setIsPlaying(false);
