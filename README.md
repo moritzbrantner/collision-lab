@@ -24,9 +24,9 @@ The start page is the full Rust/WASM/Three.js playground, and `/demo/` keeps sho
 
 `/analysis/` compares deterministic algorithmic work across scene sizes and distributions using Rust/WASM counters rather than browser rendering time.
 
-### Costs
+### Benchmarks
 
-`/costs/` charts the counted work that is committed in `.performance/results.json` and repeats it in the visitor's browser, where every count has to match. Times are shown with the name of the browser.
+`/benchmarks/` charts the counted work that is committed in `.performance/results.json` and repeats it in the visitor's browser, where every count has to match. Times are shown with the name of the browser.
 
 ### Compute mode
 

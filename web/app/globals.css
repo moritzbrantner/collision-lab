@@ -1,20 +1,10 @@
 @import "@moritzbrantner/ui/studio/styles.css";
 @import "@moritzbrantner/ui/component-sources.css";
+@import "@moritzbrantner/charts/plain.css" layer(components);
 /* Layered so Tailwind utilities on cells and headers override the package defaults. */
 @import "@moritzbrantner/tables/table.css" layer(components);
 
 @layer components {
-  .lab-table {
-    --mb-table-border: transparent;
-    --mb-table-cell-border: var(--border);
-    --mb-table-header-bg: color-mix(in oklab, var(--muted) 50%, transparent);
-    --mb-table-row-bg: transparent;
-    --mb-table-row-alt-bg: transparent;
-    --mb-table-row-hover-bg: color-mix(in oklab, var(--muted) 40%, transparent);
-    --mb-table-text: var(--foreground);
-    --mb-table-muted: var(--muted-foreground);
-  }
-
   .lab-table .mb-native-table__scroll {
     border: 0;
     border-radius: 0;

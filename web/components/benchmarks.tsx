@@ -1,37 +1,48 @@
 "use client";
 
+import { ChartLines } from "@moritzbrantner/charts/plain";
+import { Table, type TableColumnDef } from "@moritzbrantner/tables/table";
 import { Button } from "@moritzbrantner/ui/components/stable/button";
 import Link from "next/link";
 import { Suspense, useState, type ReactNode } from "react";
 
-import { browserName, runHere, workloads, type Live, type Row, type Workload } from "../lib/costs";
+import {
+  algorithms,
+  browserName,
+  runHere,
+  testsOf,
+  workloads,
+  type Live,
+  type Row,
+  type Workload,
+} from "../lib/benchmarks";
 import { useQuery } from "../lib/query";
-import { LabTable, monoColumn, type LabColumn } from "./lab-table";
-import { ScalingChart } from "./scaling-chart";
+import { BroadPhaseCharts, type BroadPhase } from "./broad-phase-charts";
 
 const source = "https://github.com/moritzbrantner/collision-lab/blob/main";
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 
-export function Costs() {
+const perAlgorithm = <T,>(read: (algorithm: (typeof algorithms)[number]) => T) =>
+  Object.fromEntries(algorithms.map((entry) => [entry.id, read(entry)])) as Record<BroadPhase, T>;
+
+export function Benchmarks() {
   return (
-    <Suspense fallback={<CostView show={() => {}} />}>
-      <LinkedCosts />
+    <Suspense fallback={<BenchmarkView show={() => {}} />}>
+      <LinkedBenchmarks />
     </Suspense>
   );
 }
 
-function LinkedCosts() {
+function LinkedBenchmarks() {
   const [query, setQuery] = useQuery();
   return (
-    <CostView id={query.get("workload")} show={(workload) => setQuery({ workload }, "push")} />
+    <BenchmarkView id={query.get("workload")} show={(workload) => setQuery({ workload }, "push")} />
   );
 }
 
-function CostView({ id, show }: { id?: string | null; show(id: string | undefined): void }) {
+function BenchmarkView({ id, show }: { id?: string | null; show(id: string | undefined): void }) {
   const workload = workloads.find((entry) => entry.id === id) ?? workloads[0]!;
-  const series = workload.columns.flatMap(({ counter, label, stroke }) =>
-    stroke ? [{ id: counter, label, stroke }] : [],
-  );
+  const charted = workload.columns.filter((column) => column.charted);
   return (
     <div className="grid grid-cols-1 gap-6">
       <div role="group" aria-label="Workload" className="flex flex-wrap gap-2">
@@ -47,16 +58,32 @@ function CostView({ id, show }: { id?: string | null; show(id: string | undefine
         ))}
       </div>
       <p className="max-w-3xl px-1 leading-7 text-muted-foreground">{workload.description}</p>
-      <CostRun key={workload.id} workload={workload}>
+      <BenchmarkRun key={workload.id} workload={workload}>
         <section className="rounded-md border border-border bg-card p-5" aria-label="Chart">
-          <ScalingChart
-            rows={workload.rows.map(({ size, counts }) => ({ size, values: counts }))}
-            series={series}
-            unit={workload.unit}
-            size={workload.size}
-          />
+          {charted.length > 0 ? (
+            <ChartLines
+              ariaLabel={`${workload.unit} by ${workload.size.toLowerCase()}. The table below has every value.`}
+              series={charted.map(({ counter, label }) => ({
+                id: counter,
+                label,
+                points: workload.rows.map((row) => ({ x: row.size, y: row.counts[counter]! })),
+              }))}
+              xLabel={workload.size}
+              xScale="even"
+              yLabel={workload.unit}
+              yScale="log"
+            />
+          ) : (
+            <BroadPhaseCharts
+              labels={perAlgorithm(({ label }) => label)}
+              rows={workload.rows.map(({ size, counts }) => ({
+                objects: size,
+                tests: perAlgorithm(({ id }) => counts[testsOf(id)]!),
+              }))}
+            />
+          )}
         </section>
-      </CostRun>
+      </BenchmarkRun>
       <p className="flex flex-wrap gap-x-5 gap-y-2 px-1 text-sm">
         <a
           className="text-primary underline underline-offset-4"
@@ -86,7 +113,7 @@ function CostView({ id, show }: { id?: string | null; show(id: string | undefine
 type TableRow = Row & { live?: Live };
 
 /** The button, the chart and the table, which shows the times of a run. */
-function CostRun({ workload, children }: { workload: Workload; children: ReactNode }) {
+function BenchmarkRun({ workload, children }: { workload: Workload; children: ReactNode }) {
   const [live, setLive] = useState<Live[]>([]);
   const [running, setRunning] = useState(false);
   const [problem, setProblem] = useState(false);
@@ -102,22 +129,24 @@ function CostRun({ workload, children }: { workload: Workload; children: ReactNo
     setRunning(false);
   };
   const done = live.length === workload.rows.length;
-  const columns: LabColumn<TableRow>[] = [
-    monoColumn("size", workload.size, (row) => number.format(row.size), "primary"),
-    ...workload.columns.map(({ counter, label }): LabColumn<TableRow> => ({
+  const columns: TableColumnDef<TableRow>[] = [
+    {
+      id: "size",
+      header: workload.size,
+      accessor: (row) => number.format(row.size),
+    },
+    ...workload.columns.map(({ counter, label }): TableColumnDef<TableRow> => ({
       id: counter,
       header: label,
       accessor: (row) => row.counts[counter]!,
-      cellClassName: "px-5 py-4 font-mono tabular-nums",
-      cell: (_, row) => {
+      align: "end",
+      cell: ({ row }) => {
         const milliseconds = row.live?.milliseconds[counter];
         return (
           <>
-            <div className="text-foreground">{number.format(row.counts[counter]!)}</div>
+            <div>{number.format(row.counts[counter]!)}</div>
             {milliseconds === undefined ? null : (
-              <div className="mt-1 text-xs text-muted-foreground">
-                {number.format(milliseconds)} ms
-              </div>
+              <div className="text-xs text-muted-foreground">{number.format(milliseconds)} ms</div>
             )}
           </>
         );
@@ -145,14 +174,14 @@ function CostRun({ workload, children }: { workload: Workload; children: ReactNo
         </div>
       ) : null}
       {children}
-      <div className="overflow-hidden rounded-md border border-border bg-card">
-        <LabTable
-          columns={columns}
-          rows={workload.rows.map((row, index): TableRow => ({ ...row, live: live[index] }))}
-          rowKey="size"
-          minWidth={workload.columns.length > 4 ? "64rem" : "44rem"}
-        />
-      </div>
+      <Table
+        ariaLabel="All counts"
+        density="compact"
+        columns={columns}
+        rows={workload.rows.map((row, index): TableRow => ({ ...row, live: live[index] }))}
+        rowKey="size"
+        minWidth={workload.columns.length > 4 ? "64rem" : "44rem"}
+      />
       {done ? (
         <p className="px-1 text-sm text-muted-foreground">
           Times measured once in {browserName(navigator.userAgent)}.

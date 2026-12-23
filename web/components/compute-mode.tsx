@@ -113,14 +113,14 @@ const GRID_WORK_COLUMNS: LabColumn<ComputeRow>[] = [
     header: "Pair parity",
     accessor: (row) => row.gridPairParity,
     cellClassName: "px-5 py-4",
-    cell: (_, row) => <ParityLabel value={row.gridPairParity} />,
+    cell: ({ row }) => <ParityLabel value={row.gridPairParity} />,
   },
   {
     id: "work-parity",
     header: "Work parity",
     accessor: (row) => row.gridWorkParity,
     cellClassName: "px-5 py-4",
-    cell: (_, row) => <ParityLabel value={row.gridWorkParity} />,
+    cell: ({ row }) => <ParityLabel value={row.gridWorkParity} />,
   },
 ];
 

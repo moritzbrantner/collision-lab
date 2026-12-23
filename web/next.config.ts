@@ -6,8 +6,8 @@ const isGitHubActions = process.env.GITHUB_ACTIONS === "true";
 
 const nextConfig: NextConfig = {
   output: "export",
-  // The git-pinned package ships source only; tsconfig "paths" points its entry at src/.
-  transpilePackages: ["@moritzbrantner/tables"],
+  // Both are used from source, which needs no build when they are installed.
+  transpilePackages: ["@moritzbrantner/charts", "@moritzbrantner/tables"],
   trailingSlash: true,
   // The committed work counts live next to web/, in .performance.
   turbopack: { root: path.join(import.meta.dirname, "..") },

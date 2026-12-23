@@ -9,7 +9,7 @@ const operations = new Map<string, Sample[]>(
 );
 
 export type Row = { size: number; counts: Record<string, number> };
-export type Column = { counter: string; label: string; stroke?: string };
+export type Column = { counter: string; label: string; charted?: true };
 /** Runs one size in this browser. The time belongs to the first counter of its group. */
 type Run = (index: number, report: (counts: Record<string, number>, ms: number) => void) => void;
 export type Workload = {
@@ -19,7 +19,6 @@ export type Workload = {
   /** What grows from row to row. */
   size: string;
   unit: string;
-  /** A stroke puts the column into the chart. */
   columns: Column[];
   rows: Row[];
   run?: Run;
@@ -35,14 +34,16 @@ function rows(...ids: string[]): Row[] {
   }));
 }
 
-const algorithms = [
-  ["naive", "Naive", "var(--muted-foreground)"],
-  ["uniform-grid", "Uniform grid", "var(--chart-4)"],
-  ["octree", "Octree", "var(--chart-3)"],
-  ["sweep-and-prune", "Sweep and prune", "var(--chart-5)"],
-  ["static-bvh", "Static BVH", "var(--chart-1)"],
-  ["dynamic-aabb-tree", "Dynamic AABB tree", "var(--chart-2)"],
+/** The broad phases, which have charts of their own. */
+export const algorithms = [
+  { id: "naive", label: "Naive" },
+  { id: "uniform-grid", label: "Uniform grid" },
+  { id: "octree", label: "Octree" },
+  { id: "sweep-and-prune", label: "Sweep and prune" },
+  { id: "static-bvh", label: "Static BVH" },
+  { id: "dynamic-aabb-tree", label: "Dynamic AABB tree" },
 ] as const;
+export const testsOf = (algorithm: string) => `${algorithm}-aabb-tests`;
 
 const timed = <T>(work: () => T): [T, number] => {
   const start = performance.now();
@@ -58,19 +59,18 @@ function broadPhase(id: string, label: string, scenario: string, description: st
     unit: "Box tests",
     columns: [
       { counter: "candidate-pairs", label: "Overlaps" },
-      ...algorithms.map(([name, text, stroke]) => ({
-        counter: `${name}-aabb-tests`,
-        label: text,
-        stroke,
+      ...algorithms.map((algorithm) => ({
+        counter: testsOf(algorithm.id),
+        label: algorithm.label,
       })),
     ],
     rows: rows(`broad-phase-${id}-fixed-density`),
     operations: [`broad-phase-${id}-fixed-density`],
     run(index, report) {
       const scene = new BroadPhaseWorkload(scenario, index + 1);
-      for (const [name] of algorithms) {
-        const [[tests, pairs], ms] = timed(() => scene.run(name));
-        report({ [`${name}-aabb-tests`]: tests!, "candidate-pairs": pairs! }, ms);
+      for (const algorithm of algorithms) {
+        const [[tests, pairs], ms] = timed(() => scene.run(algorithm.id));
+        report({ [testsOf(algorithm.id)]: tests!, "candidate-pairs": pairs! }, ms);
       }
       scene.free();
     },
@@ -98,8 +98,8 @@ export const workloads: Workload[] = [
     size: "Objects",
     unit: "Boxes",
     columns: [
-      { counter: "body-updates", label: "Moved", stroke: "var(--chart-4)" },
-      { counter: "reinsertions", label: "Inserted again", stroke: "var(--chart-2)" },
+      { counter: "body-updates", label: "Moved", charted: true },
+      { counter: "reinsertions", label: "Inserted again", charted: true },
       { counter: "full-builds", label: "Trees rebuilt" },
       { counter: "bodies-materialized", label: "Boxes copied" },
     ],
@@ -128,8 +128,8 @@ export const workloads: Workload[] = [
     size: "Zombies",
     unit: "Cells",
     columns: [
-      { counter: "expanded-cells", label: "Searched", stroke: "var(--chart-2)" },
-      { counter: "follow-lookups", label: "Looked up in 21 frames", stroke: "var(--chart-4)" },
+      { counter: "expanded-cells", label: "Searched", charted: true },
+      { counter: "follow-lookups", label: "Looked up in 21 frames", charted: true },
       { counter: "topology-change-expanded-cells", label: "Searched after a new wall" },
       { counter: "goal-change-expanded-cells", label: "Searched after a move" },
     ],

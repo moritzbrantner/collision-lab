@@ -71,7 +71,7 @@ const PRESET_COLUMNS: LabColumn<PresetAnalysis>[] = [
     accessor: (row) => row.preset.id,
     width: "18rem",
     cellClassName: "px-5 py-5 align-top",
-    cell: (_, row) => (
+    cell: ({ row }) => (
       <>
         <div className="font-semibold text-foreground">{row.preset.title}</div>
         <div className="mt-1 font-mono text-xs text-muted-foreground">{row.preset.id}</div>
@@ -90,7 +90,7 @@ const PRESET_COLUMNS: LabColumn<PresetAnalysis>[] = [
     accessor: (row) => row.preset.config,
     width: "18rem",
     cellClassName: "px-5 py-5 align-top font-mono text-xs leading-6 text-muted-foreground",
-    cell: (_, row) => (
+    cell: ({ row }) => (
       <>
         <div>
           {row.preset.config.scenario}, seed {row.preset.config.seed}
@@ -111,7 +111,7 @@ const PRESET_COLUMNS: LabColumn<PresetAnalysis>[] = [
     accessor: (row) =>
       row.measurements.find((measurement) => measurement.algorithm === algorithm.id),
     cellClassName: "px-4 py-5 align-top",
-    cell: (_, row) => {
+    cell: ({ row }) => {
       const measurement = row.measurements.find((entry) => entry.algorithm === algorithm.id);
       return measurement ? (
         <>
