@@ -1,6 +1,6 @@
 import { initialTransition, transition } from "xstate";
 
-import { type Event, type State, depth, events, machine, screenOf } from "./model";
+import { type Event, type State, depth, dropsQuery, events, machine, screenOf } from "./model";
 
 export function name(event: Event): string {
   switch (event.type) {
@@ -18,19 +18,24 @@ export function name(event: Event): string {
   }
 }
 
-/** Moves that lead away look alike from every screen, so one of each kind per screen is enough. */
-const kinds: Partial<Record<Event["type"], string>> = {
+/** Moves that lead away look alike from every state of a page, so one of each kind is enough. */
+const away: Partial<Record<Event["type"], string>> = {
   OPEN: "leave by the header",
   FOLLOW: "follow a link",
-  WORKLOAD: "switch the workload",
+  BACK: "back",
+  FORWARD: "forward",
 };
 
 /** Goals one step reaches: the action itself, and its kind on this screen. */
 function covers(state: State, event: Event): string[] {
   const goals = [name(event)];
-  if (event.type !== "ENTER") {
-    goals.push(`${screenOf(state)} | ${kinds[event.type] ?? name(event)}`);
-  }
+  // The pages about one algorithm are the same page with another text.
+  const screen = screenOf(state).replace(/(?<=^\/algorithms\/).*/, "");
+  if (event.type === "OPEN" && dropsQuery(state, event.to))
+    goals.push(`${screen} | drop the query`);
+  else if (event.type in away) goals.push(`${screen.replace(" used", "")} | ${away[event.type]}`);
+  else if (event.type === "WORKLOAD") goals.push(`${screen} | show another workload`);
+  else if (event.type !== "ENTER") goals.push(`${screen} | ${name(event)}`);
   return goals;
 }
 

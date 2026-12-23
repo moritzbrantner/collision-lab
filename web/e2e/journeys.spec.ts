@@ -76,6 +76,15 @@ async function act(page: Page, event: Event, state: State) {
   }
 }
 
+/** Before React runs, a page shows its text but does not answer to clicks or to Back. */
+async function awake(page: Page) {
+  await page.waitForFunction(() => {
+    const main = document.querySelector("main");
+    return main && Object.keys(main).some((key) => key.startsWith("__reactFiber"));
+  });
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+}
+
 async function expectState(page: Page, state: State) {
   const address = addressOf(state);
   const shown = addresses[address]!;
@@ -85,6 +94,7 @@ async function expectState(page: Page, state: State) {
     { timeout: 20_000 },
   );
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(shown.heading);
+  await awake(page);
   if (shown.pause) await expect(button(page, shown.pause[used ? 1 : 0])).toBeVisible();
   if (shown.lesson) {
     await expect(button(page, "← Previous")).toBeEnabled({ enabled: used });
@@ -119,7 +129,7 @@ async function expectState(page: Page, state: State) {
   }
 }
 
-test.describe.configure({ timeout: 120_000 });
+test.describe.configure({ mode: "parallel", timeout: 120_000 });
 
 for (const [index, journey] of journeys.entries()) {
   test(`journey ${index + 1} of ${journeys.length}`, async ({ page }) => {

@@ -4,7 +4,8 @@ import { Metric } from "./readouts";
 
 import { Button } from "@moritzbrantner/ui/components/stable/button";
 
-import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 type RendererKind = "three" | "three-webgpu" | "wgpu";
 type DemoBody = {
@@ -90,28 +91,26 @@ const RENDERER_LABELS: Record<RendererKind, string> = {
 };
 
 export function RendererComparison() {
+  return (
+    <Suspense fallback={<Comparison query={new URLSearchParams()} />}>
+      <LinkedComparison />
+    </Suspense>
+  );
+}
+
+function LinkedComparison() {
+  return <Comparison query={useSearchParams()} />;
+}
+
+/** The address decides the renderer and the scene, so links, Back and the header agree with it. */
+function Comparison({ query }: { query: Pick<URLSearchParams, "get"> }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [rendererKind, setRendererKind] = useState<RendererKind>("three");
-  const [objects, setObjects] = useState(DEFAULT_OBJECTS);
-  const [profileFrames, setProfileFrames] = useState(DEFAULT_PROFILE_FRAMES);
-  const [profileMode, setProfileMode] = useState(false);
   const [status, setStatus] = useState("Loading Rust/WASM…");
   const [profile, setProfile] = useState<RendererProfileResult | null>(null);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const requestedRenderer = parseRendererKind(params.get("renderer"));
-    const requestedObjects = Number(params.get("objects"));
-    const requestedFrames = Number(params.get("frames"));
-    setRendererKind(requestedRenderer);
-    if (Number.isFinite(requestedObjects) && requestedObjects >= 40) {
-      setObjects(Math.min(MAX_OBJECTS, Math.round(requestedObjects)));
-    }
-    if (Number.isFinite(requestedFrames) && requestedFrames >= 30) {
-      setProfileFrames(Math.min(1200, Math.round(requestedFrames)));
-    }
-    setProfileMode(params.get("profile") === "1");
-  }, []);
+  const rendererKind = parseRendererKind(query.get("renderer"));
+  const objects = wholeNumber(query.get("objects"), 40, MAX_OBJECTS, DEFAULT_OBJECTS);
+  const profileFrames = wholeNumber(query.get("frames"), 30, 1200, DEFAULT_PROFILE_FRAMES);
+  const profileMode = query.get("profile") === "1";
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -281,30 +280,11 @@ export function RendererComparison() {
     };
   }, [objects, profileFrames, profileMode, rendererKind]);
 
-  const selectRenderer = (kind: RendererKind) => {
-    updateQuery({ renderer: kind, objects });
-    setRendererKind(kind);
-  };
-
-  const selectObjects = (count: number) => {
-    updateQuery({ renderer: rendererKind, objects: count });
-    setObjects(count);
-  };
-
-  const updateQuery = ({
-    renderer,
-    objects: nextObjects,
-  }: {
-    renderer: RendererKind;
-    objects: number;
-  }) => {
+  const show = (renderer: RendererKind, count: number) => {
     const params = new URLSearchParams(window.location.search);
     params.set("renderer", renderer);
-    params.set("objects", String(nextObjects));
-    if (profileMode) {
-      params.set("profile", "1");
-      params.set("frames", String(profileFrames));
-    }
+    params.set("objects", String(count));
+    if (profileMode) params.set("frames", String(profileFrames));
     window.history.replaceState(null, "", `${window.location.pathname}?${params.toString()}`);
   };
 
@@ -324,7 +304,7 @@ export function RendererComparison() {
               <Button
                 size="sm"
                 key={kind}
-                onClick={() => selectRenderer(kind)}
+                onClick={() => show(kind, objects)}
                 aria-pressed={rendererKind === kind}
                 variant={rendererKind === kind ? "default" : "outline"}
               >
@@ -339,7 +319,7 @@ export function RendererComparison() {
             <Button
               size="sm"
               key={count}
-              onClick={() => selectObjects(count)}
+              onClick={() => show(rendererKind, count)}
               aria-pressed={objects === count}
               variant={objects === count ? "default" : "outline"}
             >
@@ -656,6 +636,11 @@ async function waitForWebGlTimer(
   }
   gl.deleteQuery(query);
   return null;
+}
+
+function wholeNumber(value: string | null, low: number, high: number, otherwise: number): number {
+  const number = Math.round(Number(value));
+  return number >= low ? Math.min(high, number) : otherwise;
 }
 
 function parseRendererKind(value: string | null): RendererKind {

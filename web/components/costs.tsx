@@ -2,7 +2,7 @@
 
 import { Button } from "@moritzbrantner/ui/components/stable/button";
 import Link from "next/link";
-import { Suspense, useState } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 
 import { browserName, runHere, workloads, type Live, type Row, type Workload } from "../lib/costs";
 import { useQuery } from "../lib/query";
@@ -47,15 +47,16 @@ function CostView({ id, show }: { id?: string | null; show(id: string | undefine
         ))}
       </div>
       <p className="max-w-3xl px-1 leading-7 text-muted-foreground">{workload.description}</p>
-      <section className="rounded-md border border-border bg-card p-5" aria-label="Chart">
-        <ScalingChart
-          rows={workload.rows.map(({ size, counts }) => ({ size, values: counts }))}
-          series={series}
-          unit={workload.unit}
-          size={workload.size}
-        />
-      </section>
-      <CostTable key={workload.id} workload={workload} />
+      <CostRun key={workload.id} workload={workload}>
+        <section className="rounded-md border border-border bg-card p-5" aria-label="Chart">
+          <ScalingChart
+            rows={workload.rows.map(({ size, counts }) => ({ size, values: counts }))}
+            series={series}
+            unit={workload.unit}
+            size={workload.size}
+          />
+        </section>
+      </CostRun>
       <p className="flex flex-wrap gap-x-5 gap-y-2 px-1 text-sm">
         <a
           className="text-primary underline underline-offset-4"
@@ -84,7 +85,8 @@ function CostView({ id, show }: { id?: string | null; show(id: string | undefine
 
 type TableRow = Row & { live?: Live };
 
-function CostTable({ workload }: { workload: Workload }) {
+/** The button, the chart and the table, which shows the times of a run. */
+function CostRun({ workload, children }: { workload: Workload; children: ReactNode }) {
   const [live, setLive] = useState<Live[]>([]);
   const [running, setRunning] = useState(false);
   const [problem, setProblem] = useState(false);
@@ -142,6 +144,7 @@ function CostTable({ workload }: { workload: Workload }) {
           </p>
         </div>
       ) : null}
+      {children}
       <div className="overflow-hidden rounded-md border border-border bg-card">
         <LabTable
           columns={columns}

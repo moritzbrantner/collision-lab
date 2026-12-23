@@ -263,3 +263,6 @@ export const screenOf = (state: State) => {
   const language = shown(state.context).engine ? ` in ${languageOf(state)}` : "";
   return addressOf(state) + language + (state.context.used ? " used" : "");
 };
+/** The link leads to the page the visitor is on, without the query it has now. */
+export const dropsQuery = ({ context }: State, to: string) =>
+  address(context) !== to && page(address(context)) === page(to);
