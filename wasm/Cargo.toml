@@ -20,4 +20,4 @@ spatial-kernels = { git = "https://github.com/moritzbrantner/rust-kernels", rev 
 wasm-bindgen = "0.2"
 
 [dev-dependencies]
-proptest = { version = "1", default-features = false, features = ["std"] }
+proptest = { version = "=1.12.0", default-features = false, features = ["std"] }
