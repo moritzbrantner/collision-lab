@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AlgorithmVisual } from "../components/algorithm-visual";
 import { Chapter } from "../components/lab-page";
 import { Playground } from "../components/playground";
 import { algorithms } from "../lib/algorithms";
+
+export const metadata: Metadata = {
+  // The layout's title template does not reach the page beside it.
+  title: { absolute: "Playground · Collision Lab" },
+};
 
 export default function HomePage() {
   return (
