@@ -26,7 +26,7 @@ export function Chapter(props: {
     <section
       id={props.id}
       aria-labelledby={`${props.id}-title`}
-      className="grid scroll-mt-20 grid-cols-1 gap-4"
+      className="grid scroll-mt-32 grid-cols-1 gap-4 lg:scroll-mt-20"
     >
       <div className="grid max-w-3xl gap-1.5 px-1">
         <h2 id={`${props.id}-title`} className="text-xl font-semibold">

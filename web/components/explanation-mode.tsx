@@ -179,7 +179,7 @@ export function ExplanationMode() {
   if (!ready || !snapshot) {
     return (
       <div className="grid min-h-[32rem] place-items-center rounded-md border border-border bg-card text-sm text-muted-foreground">
-        Loading Rust/WASM teaching scene…
+        Loading the Rust module
       </div>
     );
   }
@@ -223,8 +223,8 @@ export function ExplanationMode() {
           <p className="text-xs font-semibold text-muted-foreground">Explanation step</p>
           <div className="mt-2 flex items-baseline justify-between gap-3">
             <h2 className="text-lg font-semibold">{description.title}</h2>
-            <span className="font-mono text-xs text-muted-foreground">
-              {steps.length ? `${stepIndex + 1}/${steps.length}` : "none"}
+            <span className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">
+              {steps.length ? `Step ${stepIndex + 1} of ${steps.length}` : "none"}
             </span>
           </div>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">{description.body}</p>
