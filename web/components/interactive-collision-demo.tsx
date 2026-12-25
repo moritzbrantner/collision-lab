@@ -7,12 +7,23 @@ import { Slider } from "@moritzbrantner/ui/components/stable/slider";
 import { Button } from "@moritzbrantner/ui/components/stable/button";
 import { NativeSelect } from "@moritzbrantner/ui/components/stable/native-select";
 
+import Link from "next/link";
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 import { InteractionMatrixEditor, type InteractionMatrixData } from "./interaction-matrix-editor";
 import initWasm, { DemoWorld } from "../lib/wasm-pkg/collision_wasm";
+import { count, gridStepWords, sweepStepWords, times } from "../lib/words";
+import { decisionText, stepColors, type BvhStep, type BvhTrace } from "./static-bvh-experiment";
+import { TestComparison, type AlgorithmTests } from "./test-comparison";
+import {
+  ORBIT_HINT,
+  Viewport,
+  createRenderer,
+  letTouchScroll,
+  prefersReducedMotion,
+} from "./viewport";
 
 type AlgorithmId =
   | "naive"
@@ -171,7 +182,13 @@ type UnsupportedTrace = {
   algorithm: AlgorithmId;
 };
 
-type AlgorithmTrace = GridTrace | OctreeTrace | SweepTrace | DynamicTreeTrace | UnsupportedTrace;
+type AlgorithmTrace =
+  | GridTrace
+  | OctreeTrace
+  | SweepTrace
+  | DynamicTreeTrace
+  | BvhTrace
+  | UnsupportedTrace;
 
 type RenderResources = {
   scene: THREE.Scene;
@@ -233,9 +250,18 @@ export function InteractiveCollisionDemo({
   const [trace, setTrace] = useState<AlgorithmTrace | null>(null);
   const [traceStepIndex, setTraceStepIndex] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  /** The box tests of all algorithms on the paused frame. */
+  const [sameFrame, setSameFrame] = useState<AlgorithmTests<AlgorithmId>[]>([]);
+  const [startsStill, setStartsStill] = useState(false);
 
   const worldExtent = 28;
   const halfExtent = 1.15;
+
+  useEffect(() => {
+    if (!prefersReducedMotion()) return;
+    setStartsStill(true);
+    setIsPlaying(false);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -333,8 +359,17 @@ export function InteractiveCollisionDemo({
     }
 
     try {
-      setTrace(JSON.parse(world.trace_json(algorithm)) as AlgorithmTrace);
-      setTraceStepIndex(0);
+      const next = JSON.parse(world.trace_json(algorithm)) as AlgorithmTrace;
+      setTrace(next);
+      setTraceStepIndex(firstStep(next));
+      // Brings the kept tree up to date with its steps, so that choosing it later can show them.
+      world.trace_json("dynamic-aabb-tree");
+      setSameFrame(
+        ALGORITHMS.map(({ value, label }) => {
+          const { stats } = JSON.parse(world.snapshot_json(value)) as DemoSnapshot;
+          return { id: value, label, tests: stats.aabbTests };
+        }),
+      );
       setError(null);
     } catch (reason) {
       setError(String(reason));
@@ -387,12 +422,13 @@ export function InteractiveCollisionDemo({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0c0d10);
 
-    const width = Math.max(mount.clientWidth, 320);
-    const height = Math.max(mount.clientHeight, 420);
+    const width = Math.max(mount.clientWidth, 1);
+    const height = Math.max(mount.clientHeight, 1);
     const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 500);
     camera.position.set(worldExtent * 1.45, worldExtent * 1.15, worldExtent * 1.45);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = createRenderer(mount);
+    if (!renderer) return;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     mount.replaceChildren(renderer.domElement);
@@ -400,6 +436,7 @@ export function InteractiveCollisionDemo({
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.target.set(0, 0, 0);
+    letTouchScroll(renderer.domElement);
 
     scene.add(new THREE.AmbientLight(0xffffff, 1.5));
     scene.add(new THREE.AxesHelper(8));
@@ -507,8 +544,8 @@ export function InteractiveCollisionDemo({
     render();
 
     const resizeObserver = new ResizeObserver(() => {
-      const nextWidth = Math.max(mount.clientWidth, 320);
-      const nextHeight = Math.max(mount.clientHeight, 420);
+      const nextWidth = Math.max(mount.clientWidth, 1);
+      const nextHeight = Math.max(mount.clientHeight, 1);
       renderer.setSize(nextWidth, nextHeight);
       camera.aspect = nextWidth / nextHeight;
       camera.updateProjectionMatrix();
@@ -672,6 +709,16 @@ export function InteractiveCollisionDemo({
           : 0;
     }
 
+    if (trace?.kind === "static-bvh" && currentTraceStep) {
+      const step = currentTraceStep as BvhStep;
+      const colors = stepColors(step);
+      [step.left, step.right].forEach((node, side) => {
+        const helper = boundsHelper(trace.nodes[node]!.bounds, colors[side]!);
+        resources.helperGroup.add(helper);
+        resources.dynamicTraceHelpers.push(helper);
+      });
+    }
+
     if (trace?.kind === "octree") {
       const visibleNodes = trace.nodes
         .filter((node) => node.depth <= 2)
@@ -726,13 +773,66 @@ export function InteractiveCollisionDemo({
     }
   };
 
+  const algorithmLabel = ALGORITHMS.find(({ value }) => value === algorithm)!.label;
+
   return (
     <section className="overflow-hidden rounded-md border border-border bg-card">
-      <div className="grid lg:grid-cols-[22rem_1fr]">
-        <div className="p-5 max-lg:order-last lg:border-r lg:border-border">
+      <div className="grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+        <div className="relative min-w-0 lg:col-start-2">
+          <Viewport
+            className="h-[45dvh] min-h-72 lg:h-[min(66dvh,40rem)]"
+            hint={ORBIT_HINT}
+            loading={snapshot ? undefined : "Loading the Rust module"}
+            error={snapshot ? null : error}
+          >
+            <div ref={mountRef} className="absolute inset-0" />
+          </Viewport>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border p-4">
+            <div className="flex gap-2">
+              <Button className="min-w-20" onClick={() => setIsPlaying((value) => !value)}>
+                {isPlaying ? "Pause" : "Play"}
+              </Button>
+              <Button variant="outline" onClick={stepOnce} disabled={isPlaying}>
+                Simulation step
+              </Button>
+            </div>
+            <p className="min-w-60 flex-1 text-sm leading-6 text-muted-foreground">
+              {startsStill && !isPlaying && snapshot?.frame === 0
+                ? "The scene stands still because your device asks for less motion. Press Play to start it."
+                : isPlaying
+                  ? "Pause to see what the algorithm did in this frame."
+                  : "Paused. A simulation step moves the boxes by one frame."}
+              {snapshot ? (
+                <span className="block tabular-nums text-foreground">
+                  {resultWords(algorithmLabel, snapshot)}
+                </span>
+              ) : null}
+            </p>
+          </div>
+          {!isPlaying && snapshot && (
+            <TraceInspector
+              trace={trace}
+              bodies={snapshot.bodies.length}
+              possiblePairs={snapshot.possiblePairs}
+              stepIndex={traceStepIndex}
+              onStepChange={setTraceStepIndex}
+            />
+          )}
+          {!isPlaying && snapshot && sameFrame.length > 0 && (
+            <TestComparison
+              rows={sameFrame}
+              naive={snapshot.possiblePairs}
+              current={algorithm}
+              choose={(id: AlgorithmId) => setAlgorithm(id)}
+            />
+          )}
+        </div>
+
+        <div className="border-t border-border p-5 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:border-r lg:border-t-0">
           <h2 className="text-lg font-semibold">Moving boxes</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Rust moves the boxes and finds the overlaps. Pause to see how the algorithm got there.
+            Rust moves the boxes and finds every pair that overlaps. A changed setting starts a new
+            scene; another algorithm looks at the same one.
           </p>
 
           <label className="mt-6 block text-xs font-semibold text-muted-foreground">
@@ -819,18 +919,10 @@ export function InteractiveCollisionDemo({
             />
           </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-2">
-            <Button size="sm" onClick={() => setIsPlaying((value) => !value)}>
-              {isPlaying ? "Pause" : "Play"}
-            </Button>
-            <Button size="sm" variant="outline" onClick={stepOnce} disabled={isPlaying}>
-              Simulation step
-            </Button>
-          </div>
           <Button
             size="sm"
             onClick={() => setSeed((value) => value + 1)}
-            className="mt-2 w-full"
+            className="mt-5 w-full"
             variant="outline"
           >
             Regenerate, seed {seed}
@@ -863,37 +955,14 @@ export function InteractiveCollisionDemo({
             <Legend color="#facc15" label="Current trace step" />
           </div>
 
-          {error && (
+          {error && snapshot && (
             <p className="mt-5 rounded-lg border edge-destructive fill-destructive p-3 text-xs leading-5 tone-destructive">
               {error}
             </p>
           )}
         </div>
 
-        <div className="min-w-0">
-          <div className="dark relative h-[45dvh] min-h-72 text-foreground lg:h-[min(66dvh,40rem)]">
-            <div ref={mountRef} className="absolute inset-0" />
-            {!snapshot && !error && (
-              <div className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">
-                Loading Rust/WASM…
-              </div>
-            )}
-            {!isPlaying && snapshot && (
-              <TraceInspector
-                trace={trace}
-                stepIndex={traceStepIndex}
-                onStepChange={setTraceStepIndex}
-              />
-            )}
-            {isPlaying && (
-              <div className="pointer-events-none absolute right-3 top-3 rounded-lg border border-border bg-card/95 px-3 py-2 text-xs text-muted-foreground backdrop-blur">
-                Pause to see the steps of the algorithm.
-              </div>
-            )}
-            <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg bg-card/95 px-3 py-2 text-xs text-muted-foreground backdrop-blur">
-              Drag to orbit, scroll to zoom
-            </div>
-          </div>
+        <div className="min-w-0 border-t border-border lg:col-start-2">
           <div className="grid gap-6 p-5 md:grid-cols-2">
             <InteractionMatrixEditor
               matrix={snapshot?.interactionMatrix ?? null}
@@ -921,7 +990,7 @@ export function InteractiveCollisionDemo({
                 value={snapshot?.counts.sensor.toLocaleString() ?? "none"}
               />
               <Metric
-                label="AABB tests"
+                label="Box tests"
                 value={snapshot?.stats.aabbTests.toLocaleString() ?? "none"}
               />
               <Metric
@@ -936,25 +1005,57 @@ export function InteractiveCollisionDemo({
   );
 }
 
+/** The outer grid cells hold one box each. Start where the grid first tests a pair. */
+function firstStep(trace: AlgorithmTrace) {
+  if (trace.kind !== "uniform-grid") return 0;
+  return Math.max(
+    0,
+    trace.steps.findIndex((step) => step.testedCount > 0),
+  );
+}
+
+const STEPPED_TITLES = {
+  "uniform-grid": "Uniform grid",
+  "sweep-and-prune": "Sweep and prune",
+  "static-bvh": "Static BVH",
+};
+
+const bvhStepWords = (trace: BvhTrace, step: BvhStep) =>
+  decisionText(step, trace.nodes[step.left]!, trace.nodes[step.right]!);
+
+function resultWords(label: string, { stats, possiblePairs }: DemoSnapshot) {
+  const found = `${label} found ${count(stats.spatialOverlaps)} overlaps with ${count(stats.aabbTests)} box tests`;
+  if (stats.aabbTests === 0) return `${found}.`;
+  return stats.aabbTests >= possiblePairs
+    ? `${found}, one for every pair.`
+    : `${found}. Testing every pair takes ${times(possiblePairs / stats.aabbTests)} times as many.`;
+}
+
 function TraceInspector({
   trace,
+  bodies,
+  possiblePairs,
   stepIndex,
   onStepChange,
 }: {
   trace: AlgorithmTrace | null;
+  bodies: number;
+  possiblePairs: number;
   stepIndex: number;
   onStepChange: (index: number) => void;
 }) {
   if (!trace) {
-    return <TraceCard>Computing the Rust execution trace…</TraceCard>;
+    return <TraceCard title="Reading the steps" />;
   }
   if (trace.kind === "unsupported") {
     return (
-      <TraceCard>
-        <p className="font-semibold text-foreground">No trace here</p>
-        <p className="mt-2 leading-5 text-muted-foreground">
-          The experiment below shows the static BVH step by step.
-        </p>
+      <TraceCard title="Naive all-pairs">
+        <TraceWords>
+          Nothing is skipped here. The first box is tested against the {bodies - 1} others, the
+          second against the {bodies - 2} after it, and so on until all {count(possiblePairs)} pairs
+          are done.
+        </TraceWords>
+        <TraceLink href="/explain/#broad-phase">Follow it with six boxes</TraceLink>
       </TraceCard>
     );
   }
@@ -962,7 +1063,10 @@ function TraceInspector({
     return <DynamicTreeDetails trace={trace} />;
   }
   if (trace.kind === "octree") {
-    return <OctreeDetails trace={trace} />;
+    return <OctreeDetails trace={trace} possiblePairs={possiblePairs} />;
+  }
+  if (trace.steps.length === 0) {
+    return <TraceCard title="No steps in this frame" />;
   }
 
   const maxIndex = Math.max(0, trace.steps.length - 1);
@@ -970,18 +1074,17 @@ function TraceInspector({
   const step = trace.steps[index];
 
   return (
-    <div className="absolute right-3 top-3 z-10 w-[min(24rem,calc(100%-1.5rem))] rounded-md border border-border bg-card/95 p-4 text-xs shadow-2xl backdrop-blur">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="font-semibold text-muted-foreground">Kernel execution trace</p>
-          <p className="mt-1 text-sm font-semibold text-foreground">
-            {trace.kind === "uniform-grid" ? "Uniform grid" : "Sweep and prune"}
-          </p>
-        </div>
-        <span className="font-mono text-muted-foreground">
-          {index + 1}/{trace.steps.length}
-        </span>
-      </div>
+    <TraceCard
+      title={STEPPED_TITLES[trace.kind]}
+      aside={`Step ${index + 1} of ${trace.steps.length}`}
+    >
+      <TraceWords live>
+        {trace.kind === "uniform-grid"
+          ? gridStepWords(step as GridTraceStep)
+          : trace.kind === "sweep-and-prune"
+            ? sweepStepWords(step as SweepTraceStep)
+            : bvhStepWords(trace, step as BvhStep)}
+      </TraceWords>
 
       <Slider
         thumbAriaLabel="Step"
@@ -1013,29 +1116,32 @@ function TraceInspector({
 
       {trace.kind === "uniform-grid" ? (
         <GridStepDetails step={step as GridTraceStep} />
-      ) : (
+      ) : trace.kind === "sweep-and-prune" ? (
         <SweepStepDetails step={step as SweepTraceStep} />
+      ) : (
+        <p className="mt-4 leading-5 text-muted-foreground">
+          The two colored boxes in the view are the groups of this step. They are orange and red
+          when the pair of groups is skipped.
+        </p>
       )}
-    </div>
+    </TraceCard>
   );
 }
 
-function OctreeDetails({ trace }: { trace: OctreeTrace }) {
+function OctreeDetails({ trace, possiblePairs }: { trace: OctreeTrace; possiblePairs: number }) {
   const root = trace.root === null ? null : trace.nodes.find((node) => node.index === trace.root);
   const firstLevel = trace.nodes.filter((node) => node.depth === 1);
   const maxDepth = trace.nodes.reduce((depth, node) => Math.max(depth, node.depth), 0);
 
   return (
-    <div className="absolute right-3 top-3 z-10 w-[min(25rem,calc(100%-1.5rem))] rounded-md border border-border bg-card/95 p-4 text-xs shadow-2xl backdrop-blur">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="font-semibold text-muted-foreground">Hierarchy helper</p>
-          <p className="mt-1 text-sm font-semibold text-foreground">Octree</p>
-        </div>
-        <span className="font-mono text-muted-foreground">frame {trace.frame}</span>
-      </div>
+    <TraceCard title="Octree" aside={`Frame ${trace.frame}`}>
+      <TraceWords>
+        Rust cut the space into {count(trace.leafCount)} parts and split crowded parts again, up to{" "}
+        {maxDepth} times. Only boxes in the same part are compared: {count(trace.aabbTests)} tests
+        instead of {count(possiblePairs)}.
+      </TraceWords>
       <div className="mt-4 grid grid-cols-2 gap-x-6">
-        <Metric label="Exact tests" value={trace.aabbTests} />
+        <Metric label="Box tests" value={trace.aabbTests} />
         <Metric label="Nodes" value={trace.nodes.length} />
         <Metric label="Leaves" value={trace.leafCount} />
         <Metric label="Occupied leaves" value={trace.occupiedLeafCount} />
@@ -1043,12 +1149,11 @@ function OctreeDetails({ trace }: { trace: OctreeTrace }) {
         <Metric label="Root children" value={root?.children.length ?? 0} />
       </div>
       <p className="mt-4 leading-5 text-muted-foreground">
-        White is the root cube. Cyan boxes are its eight depth-1 children; deeper subdivisions are
-        muted. A body may belong to multiple leaves when it straddles a subdivision boundary, so
-        candidate pairs are deduplicated before exact tests.
+        White is the whole space, cyan its first eight parts, gray the parts inside those. A box on
+        a border belongs to several parts, but each pair is tested only once.
       </p>
-      <Metric label="Depth-1 boxes" value={`${firstLevel.length} visible children`} />
-    </div>
+      <Metric label="First level" value={`${firstLevel.length} parts`} />
+    </TraceCard>
   );
 }
 
@@ -1059,18 +1164,14 @@ function DynamicTreeDetails({ trace }: { trace: DynamicTreeTrace }) {
     .map((update) => update.id);
 
   return (
-    <div className="absolute right-3 top-3 z-10 w-[min(25rem,calc(100%-1.5rem))] rounded-md border border-border bg-card/95 p-4 text-xs shadow-2xl backdrop-blur">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="font-semibold text-muted-foreground">Stateful kernel trace</p>
-          <p className="mt-1 text-sm font-semibold text-foreground">Dynamic AABB tree</p>
-        </div>
-        <span className="font-mono text-muted-foreground">frame {trace.frame}</span>
-      </div>
+    <TraceCard title="Dynamic AABB tree" aside={`Frame ${trace.frame}`}>
+      <TraceWords>
+        {trace.updates.length === 0
+          ? "The tree was just built for this frame. Press Simulation step to see which boxes can move without changing it."
+          : `${count(trace.containedCount)} of ${count(trace.updates.length)} moving boxes stayed inside their larger outer box, so the tree kept them where they were. ${trace.reinsertionCount === 0 ? "None" : count(trace.reinsertionCount)} left it and had to be inserted again.`}
+      </TraceWords>
 
       <div className="mt-4 grid grid-cols-2 gap-x-6">
-        <Metric label="Contained" value={trace.containedCount} />
-        <Metric label="Reinserted" value={trace.reinsertionCount} />
         <Metric label="Tree height" value={trace.height} />
         <Metric label="Nodes" value={trace.nodeCount} />
       </div>
@@ -1087,11 +1188,11 @@ function DynamicTreeDetails({ trace }: { trace: DynamicTreeTrace }) {
       {trace.focus ? (
         <div className="mt-4 space-y-3">
           <div className="flex items-center justify-between gap-3">
-            <Metric label="Focus body" value={String(trace.focus.id)} />
+            <Metric label="Followed box" value={String(trace.focus.id)} />
             <span
               className={`rounded-full border px-2 py-1 font-semibold ${trace.focus.reinserted ? "edge-orange fill-orange tone-orange" : "edge-success fill-success tone-success"}`}
             >
-              {trace.focus.reinserted ? "escaped → reinserted" : "inside fat AABB"}
+              {trace.focus.reinserted ? "left, inserted again" : "inside its outer box"}
             </span>
           </div>
           <Metric label="Fat bound before" value={formatBounds(trace.focus.previousFatBounds)} />
@@ -1105,20 +1206,14 @@ function DynamicTreeDetails({ trace }: { trace: DynamicTreeTrace }) {
             value={`${trace.focus.heightBefore} → ${trace.focus.heightAfter}`}
           />
           <p className="leading-5 text-muted-foreground">
-            Highlighted boxes are the tree nodes whose snapshots changed during this representative
-            update. Green means the body stayed inside its fat bound; orange means it escaped and
-            was reinserted.
+            The colored boxes are the parts of the tree that changed for this one box. Green means
+            it stayed inside its outer box, orange means it left and was inserted again.
           </p>
         </div>
-      ) : (
-        <p className="mt-4 leading-5 text-muted-foreground">
-          No moving body update has been recorded yet. Advance the simulation one frame to inspect
-          fat-AABB behavior.
-        </p>
-      )}
+      ) : null}
 
       <Metric label="Bodies reinserted this frame" value={formatIds(reinsertionIds)} />
-    </div>
+    </TraceCard>
   );
 }
 
@@ -1157,11 +1252,43 @@ function SweepStepDetails({ step }: { step: SweepTraceStep }) {
   );
 }
 
-function TraceCard({ children }: { children: React.ReactNode }) {
+/** What happened in the paused frame: beside the scene on a wide screen, below it on a phone. */
+function TraceCard({
+  title,
+  aside,
+  children,
+}: {
+  title: string;
+  aside?: string;
+  children?: React.ReactNode;
+}) {
   return (
-    <div className="absolute right-3 top-3 z-10 w-[min(22rem,calc(100%-1.5rem))] rounded-md border border-border bg-card/95 p-4 text-xs text-muted-foreground shadow-2xl backdrop-blur">
+    <div className="dark border-t border-border bg-card p-4 text-xs text-foreground lg:absolute lg:right-3 lg:top-3 lg:z-10 lg:max-h-[calc(min(66dvh,40rem)-1.5rem)] lg:w-[24rem] lg:overflow-y-auto lg:rounded-md lg:border lg:bg-card/95 lg:shadow-2xl lg:backdrop-blur">
+      <div className="flex items-baseline justify-between gap-4">
+        <h3 className="text-sm font-semibold">{title}</h3>
+        {aside ? <span className="text-muted-foreground tabular-nums">{aside}</span> : null}
+      </div>
       {children}
     </div>
+  );
+}
+
+function TraceWords({ children, live = false }: { children: React.ReactNode; live?: boolean }) {
+  return (
+    <p aria-live={live ? "polite" : undefined} className="mt-2 text-sm leading-6 lg:min-h-24">
+      {children}
+    </p>
+  );
+}
+
+function TraceLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      className="mt-2 inline-flex min-h-10 items-center text-sm text-primary underline underline-offset-4"
+    >
+      {children}
+    </Link>
   );
 }
 
