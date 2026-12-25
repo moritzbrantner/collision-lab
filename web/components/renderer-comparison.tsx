@@ -1,6 +1,7 @@
 "use client";
 
 import { Metric } from "./readouts";
+import { ViewProblem, prefersReducedMotion } from "./view-problem";
 
 import { Button } from "@moritzbrantner/ui/components/stable/button";
 
@@ -105,12 +106,23 @@ function LinkedComparison() {
 /** The address decides the renderer and the scene, so links, Back and the header agree with it. */
 function Comparison({ query }: { query: Pick<URLSearchParams, "get"> }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [status, setStatus] = useState("Loading Rust/WASM…");
+  const [status, setStatus] = useState("Loading the Rust module");
   const [profile, setProfile] = useState<RendererProfileResult | null>(null);
+  const [failure, setFailure] = useState(false);
+  const [playing, setPlaying] = useState(true);
+  const playingRef = useRef(true);
   const rendererKind = parseRendererKind(query.get("renderer"));
   const objects = wholeNumber(query.get("objects"), 40, MAX_OBJECTS, DEFAULT_OBJECTS);
   const profileFrames = wholeNumber(query.get("frames"), 30, 1200, DEFAULT_PROFILE_FRAMES);
   const profileMode = query.get("profile") === "1";
+
+  useEffect(() => {
+    if (prefersReducedMotion()) setPlaying(false);
+  }, []);
+
+  useEffect(() => {
+    playingRef.current = playing;
+  }, [playing]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -125,9 +137,10 @@ function Comparison({ query }: { query: Pick<URLSearchParams, "get"> }) {
     async function run() {
       try {
         setProfile(null);
+        setFailure(false);
         window.__collisionRendererProfile = undefined;
         const resourceStart = performance.now();
-        setStatus(`Initializing ${RENDERER_LABELS[rendererKind]}…`);
+        setStatus(`Starting ${RENDERER_LABELS[rendererKind]}`);
 
         const collisionModule = await import("../lib/wasm-pkg/collision_wasm");
         await collisionModule.default();
@@ -159,11 +172,7 @@ function Comparison({ query }: { query: Pick<URLSearchParams, "get"> }) {
         adapter.render(packed);
         const navigationToReadyMs = performance.now();
         const loadedResourceBytes = loadedBytesSince(resourceStart);
-        setStatus(
-          profileMode
-            ? "Profiling deterministic renderer workload…"
-            : "Running deterministic scene",
-        );
+        setStatus(profileMode ? "Measuring" : "");
 
         let frame = 0;
         let previousTimestamp: number | null = null;
@@ -177,7 +186,7 @@ function Comparison({ query }: { query: Pick<URLSearchParams, "get"> }) {
           const gpuSamples: number[] = [];
           let gpuTimingFailure: string | null = null;
           if (adapter.measureGpuFrame) {
-            setStatus("Collecting separate GPU timing samples…");
+            setStatus("Measuring GPU times");
             for (let index = 0; index < GPU_TIMING_SAMPLES && active; index += 1) {
               try {
                 const value = await adapter.measureGpuFrame(lastInstances);
@@ -227,11 +236,15 @@ function Comparison({ query }: { query: Pick<URLSearchParams, "get"> }) {
           };
           window.__collisionRendererProfile = result;
           setProfile(result);
-          setStatus("Profile complete");
+          setStatus("Measured");
         };
 
         const tick = (timestamp: number) => {
           if (!active || !world || !adapter) return;
+          if (!playingRef.current && !profileMode) {
+            animationFrame = window.requestAnimationFrame(tick);
+            return;
+          }
 
           const updateStarted = performance.now();
           const snapshot = JSON.parse(
@@ -266,7 +279,10 @@ function Comparison({ query }: { query: Pick<URLSearchParams, "get"> }) {
         animationFrame = window.requestAnimationFrame(tick);
       } catch (reason) {
         const message = reason instanceof Error ? reason.message : String(reason);
-        setStatus(`Renderer failed: ${message}`);
+        if (!active) return;
+        setStatus("");
+        console.warn(message);
+        setFailure(true);
       }
     }
 
@@ -295,8 +311,7 @@ function Comparison({ query }: { query: Pick<URLSearchParams, "get"> }) {
           <div>
             <h2 className="text-lg font-semibold">Same scene, three renderers</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-              All paths consume the same deterministic DemoWorld snapshots. The benchmark separates
-              legacy Three.js/WebGL2, Three.js/WebGPU, and the Rust/WASM wgpu BrowserWebGPU path.
+              Choose who draws. Rust moves the same boxes each time, so the picture must not change.
             </p>
           </div>
           <div className="flex flex-wrap gap-1 rounded-md border border-border bg-muted p-1">
@@ -314,7 +329,7 @@ function Comparison({ query }: { query: Pick<URLSearchParams, "get"> }) {
           </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span>Object tier:</span>
+          <span>Boxes:</span>
           {OBJECT_TIERS.map((count) => (
             <Button
               size="sm"
@@ -338,12 +353,30 @@ function Comparison({ query }: { query: Pick<URLSearchParams, "get"> }) {
           className="h-full w-full"
           aria-label={`${RENDERER_LABELS[rendererKind]} collision renderer`}
         />
-        <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg border border-border bg-card/95 px-3 py-2 text-xs text-muted-foreground backdrop-blur">
-          {rendererPath(rendererKind)}
-        </div>
-        <div className="pointer-events-none absolute right-3 top-3 rounded-lg border border-border bg-card/95 px-3 py-2 text-xs text-muted-foreground backdrop-blur">
-          {objects.toLocaleString()} bodies, 960×540, {status}
-        </div>
+        {failure ? (
+          <ViewProblem
+            title={`${RENDERER_LABELS[rendererKind]} cannot draw here`}
+            help={
+              rendererKind === "three"
+                ? "It needs WebGL. Turn on hardware acceleration in the browser settings, or open this page in another browser."
+                : "It needs WebGPU, which this browser does not offer. Three.js / WebGL2 draws the same scene without it."
+            }
+          />
+        ) : null}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-5 py-3 text-xs text-muted-foreground">
+        <Button
+          size="sm"
+          variant="outline"
+          className="min-w-20"
+          disabled={failure || profileMode}
+          onClick={() => setPlaying((value) => !value)}
+        >
+          {playing || profileMode ? "Pause" : "Play"}
+        </Button>
+        <span>{rendererPath(rendererKind)}</span>
+        <span>{objects.toLocaleString("en-US")} boxes, 960×540</span>
+        <span role="status">{status}</span>
       </div>
 
       {profile && (
@@ -504,9 +537,7 @@ async function createThreeWebGpuRenderer(
   };
   if (backend.isWebGPUBackend !== true) {
     renderer.dispose();
-    throw new Error(
-      "Three.js WebGPURenderer fell back from WebGPU; refusing to mislabel the benchmark",
-    );
+    throw new Error("Three.js found no WebGPU and would have drawn with WebGL");
   }
   const canMeasureGpu = profileMode && backend.trackTimestamp;
   backend.trackTimestamp = false;

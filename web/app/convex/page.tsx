@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { ConvexCollisionWorkbench } from "../../components/convex-collision-workbench";
 import { Chapter, LabPage, Notes } from "../../components/lab-page";
 import { LabTable } from "../../components/lab-table";
+import { LessonSteps } from "../../components/lesson";
 
 export const metadata: Metadata = {
   title: "Convex shapes",
@@ -91,6 +92,7 @@ export default function ConvexPage() {
           Gilbert, Johnson and Keerthi, 1988
         </a>
       </p>
+      <LessonSteps id="convex" />
     </LabPage>
   );
 }

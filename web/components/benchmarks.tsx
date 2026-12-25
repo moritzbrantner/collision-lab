@@ -18,6 +18,7 @@ import {
 } from "../lib/benchmarks";
 import { useQuery } from "../lib/query";
 import { BroadPhaseCharts, type BroadPhase } from "./broad-phase-charts";
+import { SwipeHint } from "./lab-table";
 
 const source = "https://github.com/moritzbrantner/collision-lab/blob/main";
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
@@ -58,6 +59,7 @@ function BenchmarkView({ id, show }: { id?: string | null; show(id: string | und
         ))}
       </div>
       <p className="max-w-3xl px-1 leading-7 text-muted-foreground">{workload.description}</p>
+      <p className="max-w-3xl px-1 text-lg leading-7">{workload.result(workload.rows.at(-1)!)}</p>
       <BenchmarkRun key={workload.id} workload={workload}>
         <section className="rounded-md border border-border bg-card p-5" aria-label="Chart">
           {charted.length > 0 ? (
@@ -86,20 +88,20 @@ function BenchmarkView({ id, show }: { id?: string | null; show(id: string | und
       </BenchmarkRun>
       <p className="flex flex-wrap gap-x-5 gap-y-2 px-1 text-sm">
         <a
-          className="text-primary underline underline-offset-4"
+          className="text-primary inline-flex min-h-10 items-center underline underline-offset-4"
           href={`${source}/${workload.run ? "src/workloads.rs" : "zombie-arena-3d-wasm/src/work_complexity.rs"}`}
         >
           Source of this workload
         </a>
         <a
-          className="text-primary underline underline-offset-4"
+          className="text-primary inline-flex min-h-10 items-center underline underline-offset-4"
           href={`${source}/.performance/contract.json`}
         >
           Limits checked in CI
         </a>
         {workload.run ? null : (
           <Link
-            className="text-primary underline underline-offset-4"
+            className="text-primary inline-flex min-h-10 items-center underline underline-offset-4"
             href="/scenarios/zombie-arena-3d/"
           >
             Watch it in the 3D arena
@@ -174,7 +176,9 @@ function BenchmarkRun({ workload, children }: { workload: Workload; children: Re
         </div>
       ) : null}
       {children}
+      <SwipeHint />
       <Table
+        className="keep-first"
         ariaLabel="All counts"
         density="compact"
         columns={columns}

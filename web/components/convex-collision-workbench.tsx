@@ -133,11 +133,8 @@ export function ConvexCollisionWorkbench() {
           <div className="max-w-3xl">
             <h2 className="text-lg font-semibold">Move and rotate shape B</h2>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              React supplies the convex proxy vertices and projects the returned evidence. Support
-              witnesses, retained simplexes, search directions, termination status, and intersection
-              truth come from{" "}
-              <span className="font-mono text-muted-foreground">geometry-kernels</span> through
-              WASM.
+              Drag the sliders to move and turn B. Then press Next to follow GJK, which asks for one
+              furthest point after another until it knows whether the shapes overlap.
             </p>
           </div>
           <DecisionBadge trace={model.trace} ready={wasmReady} error={wasmError} />
@@ -297,8 +294,8 @@ export function ConvexCollisionWorkbench() {
           </div>
 
           <div className="mt-5 rounded-md border border-border bg-muted/40 p-4">
-            <p className="text-xs font-semibold text-muted-foreground">Rust decision</p>
-            <p className="mt-2 text-sm leading-6 text-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">What this step did</p>
+            <p aria-live="polite" className="mt-2 text-sm leading-6 text-foreground">
               {wasmError
                 ? `WASM initialization failed: ${wasmError}`
                 : wasmReady
@@ -451,8 +448,8 @@ function MinkowskiPanel({
         </svg>
       </div>
       <p className="mt-3 text-xs leading-5 text-muted-foreground">
-        The gray Minkowski boundary is materialized in React only as a teaching reference. GJK does
-        not consume it; every yellow simplex point and support witness above comes from Rust.
+        The gray outline is every point of A − B, drawn here to help you see it. GJK never builds it
+        and only knows the yellow points.
       </p>
     </div>
   );
@@ -463,9 +460,8 @@ function NextStagePanel({ trace, ready }: { trace: GjkTrace; ready: boolean }) {
     <div className="p-5 sm:p-6">
       <h3 className="text-xl font-semibold text-foreground">What comes after GJK</h3>
       <p className="mt-3 text-sm leading-6 text-muted-foreground">
-        GJK now ends at a Rust-owned status and simplex. The next roadmap step is a reusable Rust
-        EPA result/trace for penetration depth and normal, followed by stable contact generation.
-        The UI should remain a projection layer.
+        GJK says whether the shapes overlap, not how deep. A physics engine also needs the depth,
+        the direction and the points of contact. This lab does not compute those yet.
       </p>
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <Metric label="terminal status" value={ready ? trace.status : "initializing"} />
@@ -557,19 +553,19 @@ function describeStep(step: GjkTraceStep | null): string {
   if (!step) return "No support query available.";
   switch (step.terminalStatus) {
     case "intersecting":
-      return "Rust retained a simplex that reaches the origin; GJK terminates as intersecting.";
+      return "The points found so far reach around the origin, so the shapes overlap. GJK is done.";
     case "separated":
-      return "This support query cannot advance past the origin in the requested direction; Rust terminates as separated.";
+      return "Even the furthest point in this direction does not reach the origin. There is a gap, so the shapes do not overlap.";
     case "no-progress":
-      return "Rust detected a repeated support point and stops with no-progress instead of inventing an overlap result.";
+      return "The same point came back again. GJK stops here without an answer.";
     case "iteration-limit":
-      return "The configured iteration bound was reached; Rust reports an indeterminate iteration-limit status.";
+      return "GJK reached its limit of steps and stops without an answer.";
     default:
       return step.simplex.length === 1
-        ? "Rust retained one Minkowski support point and chose the next search direction."
+        ? "The first point of A − B is found. The next search goes from it toward the origin."
         : step.simplex.length === 2
-          ? "Rust reduced the candidate set to a line simplex and continues toward the origin."
-          : "Rust retained a triangle simplex and continues with the returned search direction.";
+          ? "Two points make a line. The next search goes from the line toward the origin."
+          : "Three points make a triangle that misses the origin. The next search goes on toward it.";
   }
 }
 

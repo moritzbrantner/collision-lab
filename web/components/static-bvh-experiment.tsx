@@ -11,12 +11,14 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 import initWasm, { DemoWorld } from "../lib/wasm-pkg/collision_wasm";
+import { count } from "../lib/words";
+import { ORBIT_HINT, Viewport, createRenderer, letTouchScroll } from "./viewport";
 
-type Pair = [number, number];
-type Bounds = { min: [number, number, number]; max: [number, number, number] };
+export type Pair = [number, number];
+export type Bounds = { min: [number, number, number]; max: [number, number, number] };
 type Body = Bounds & { id: number };
 type Snapshot = { bodies: Body[]; pairs: Pair[] };
-type BvhNode = {
+export type BvhNode = {
   index: number;
   bounds: Bounds;
   depth: number;
@@ -26,7 +28,7 @@ type BvhNode = {
   leafCount: number;
   isRoot: boolean;
 };
-type BvhStep = {
+export type BvhStep = {
   left: number;
   right: number;
   kind: "descend" | "pruned" | "leaf-test";
@@ -34,7 +36,7 @@ type BvhStep = {
   pair: Pair | null;
   overlap: boolean;
 };
-type BvhTrace = {
+export type BvhTrace = {
   kind: "static-bvh";
   aabbTests: number;
   nodePairVisits: number;
@@ -106,12 +108,13 @@ export function StaticBvhExperiment() {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0c0d10);
-    const width = Math.max(mount.clientWidth, 320);
-    const height = Math.max(mount.clientHeight, 460);
+    const width = Math.max(mount.clientWidth, 1);
+    const height = Math.max(mount.clientHeight, 1);
     const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 400);
     camera.position.set(40, 32, 40);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = createRenderer(mount);
+    if (!renderer) return;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     mount.replaceChildren(renderer.domElement);
@@ -119,6 +122,7 @@ export function StaticBvhExperiment() {
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.target.set(0, 0, 0);
+    letTouchScroll(renderer.domElement);
 
     const helperGroup = new THREE.Group();
     scene.add(helperGroup);
@@ -164,8 +168,8 @@ export function StaticBvhExperiment() {
     render();
 
     const resizeObserver = new ResizeObserver(() => {
-      const nextWidth = Math.max(mount.clientWidth, 320);
-      const nextHeight = Math.max(mount.clientHeight, 460);
+      const nextWidth = Math.max(mount.clientWidth, 1);
+      const nextHeight = Math.max(mount.clientHeight, 1);
       renderer.setSize(nextWidth, nextHeight);
       camera.aspect = nextWidth / nextHeight;
       camera.updateProjectionMatrix();
@@ -234,7 +238,7 @@ export function StaticBvhExperiment() {
   if (!snapshot || !trace || !current) {
     return (
       <div className="grid min-h-[30rem] place-items-center rounded-md border border-border bg-card text-sm text-muted-foreground">
-        Loading static BVH experiment…
+        Loading the Rust module
       </div>
     );
   }
@@ -249,12 +253,12 @@ export function StaticBvhExperiment() {
         <aside className="p-5 max-lg:order-last lg:border-r lg:border-border">
           <h2 className="text-lg font-semibold">One traversal, step by step</h2>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            The white wireframes are scene objects. The two colored helper boxes are the exact BVH
-            nodes Rust is comparing at this traversal step.
+            White wireframes are the boxes of the scene. The two colored ones are the groups Rust
+            compares in this step. They turn orange and red when the pair of groups is skipped.
           </p>
 
           <CheckControl
-            label="Show current node bounds"
+            label="Show the two groups"
             checked={showHierarchy}
             onChange={setShowHierarchy}
           />
@@ -265,10 +269,10 @@ export function StaticBvhExperiment() {
               <span
                 className={`rounded-full border px-2 py-1 text-xs font-semibold ${decisionClass(current.kind)}`}
               >
-                {current.kind}
+                {decisionLabel[current.kind]}
               </span>
             </div>
-            <p className="mt-3 text-sm leading-6 text-foreground">
+            <p aria-live="polite" className="mt-3 text-sm leading-6 text-foreground">
               {decisionText(current, leftNode, rightNode)}
             </p>
           </div>
@@ -300,40 +304,47 @@ export function StaticBvhExperiment() {
               Next →
             </Button>
           </div>
-          <div className="mt-2 text-center font-mono text-xs text-muted-foreground">
-            {stepIndex + 1} / {trace.steps.length}
+          <div className="mt-2 text-center text-xs text-muted-foreground tabular-nums">
+            Step {stepIndex + 1} of {trace.steps.length}
           </div>
 
           <dl className="mt-5 grid grid-cols-2 gap-x-6">
-            <Metric label="Exact tests" value={trace.aabbTests} />
-            <Metric label="Node visits" value={trace.nodePairVisits} />
-            <Metric label="Pairs pruned" value={trace.prunedPotentialPairs} />
-            <Metric label="This step" value={current.potentialPairs} />
+            <Metric label="Box tests" value={trace.aabbTests} />
+            <Metric label="Steps" value={trace.nodePairVisits} />
+            <Metric label="Pairs skipped" value={trace.prunedPotentialPairs} />
+            <Metric label="Pairs in this step" value={current.potentialPairs} />
           </dl>
         </aside>
 
-        <div className="dark relative h-[45dvh] min-h-72 text-foreground lg:h-auto lg:min-h-[32rem]">
+        <Viewport className="h-[45dvh] min-h-72 lg:h-auto lg:min-h-[32rem]" hint={ORBIT_HINT}>
           <div ref={mountRef} className="absolute inset-0" />
-          <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg bg-card/95 px-3 py-2 text-xs text-muted-foreground backdrop-blur">
-            Drag to orbit, scroll to zoom, orange or red means a skipped subtree
-          </div>
-        </div>
+        </Viewport>
       </div>
     </section>
   );
 }
 
-function decisionText(step: BvhStep, left: BvhNode, right: BvhNode) {
+export function decisionText(step: BvhStep, left: BvhNode, right: BvhNode) {
+  const pairs = `${count(step.potentialPairs)} ${step.potentialPairs === 1 ? "pair" : "pairs"}`;
   if (step.kind === "pruned") {
-    return `These parent bounds are separate, so ${step.potentialPairs.toLocaleString()} leaf pair${step.potentialPairs === 1 ? "" : "s"} vanish immediately (${left.leafCount} × ${right.leafCount}).`;
+    return `The two groups do not touch, so the ${pairs} between them ${step.potentialPairs === 1 ? "is" : "are"} skipped (${left.leafCount} × ${right.leafCount} boxes).`;
   }
   if (step.kind === "leaf-test") {
     return step.overlap
-      ? "Both nodes are leaves and their exact AABBs overlap."
-      : "Both nodes are leaves; the exact AABB test rejects the pair.";
+      ? "Each group is down to one box. The two boxes overlap."
+      : "Each group is down to one box. The two boxes do not overlap.";
   }
-  return `The parent bounds overlap, so Rust descends. This node pair still represents ${step.potentialPairs.toLocaleString()} possible leaf pairs.`;
+  if (step.left === step.right) {
+    return `This is one group compared with itself. Rust opens it to compare its halves; ${pairs} inside it are still possible.`;
+  }
+  return `The two groups overlap, so Rust opens them. The ${pairs} between them are still possible.`;
 }
+
+const decisionLabel: Record<BvhStep["kind"], string> = {
+  descend: "opened",
+  pruned: "skipped",
+  "leaf-test": "box test",
+};
 
 function decisionClass(kind: BvhStep["kind"]) {
   if (kind === "pruned") return "edge-orange fill-orange tone-orange";
@@ -341,7 +352,7 @@ function decisionClass(kind: BvhStep["kind"]) {
   return "edge-info fill-info tone-info";
 }
 
-function stepColors(step: BvhStep): [number, number] {
+export function stepColors(step: BvhStep): [number, number] {
   if (step.kind === "pruned") return [0xfb923c, 0xef4444];
   if (step.kind === "leaf-test") return step.overlap ? [0xfb7185, 0xfb7185] : [0xfacc15, 0xfacc15];
   return [0x22d3ee, 0xc084fc];

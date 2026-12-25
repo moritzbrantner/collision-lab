@@ -50,6 +50,70 @@ test("the playground pauses, steps and shows the steps of the algorithm", async 
   await expect(frame).toHaveText((paused + 1).toLocaleString("en-US"));
 });
 
+test("a paused scene says what each algorithm did", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("./");
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: "Pause", exact: true }).click();
+  await main.getByRole("button", { name: "Simulation step" }).click();
+  const comparison = main.getByRole("region", { name: "The same frame with each algorithm" });
+  await expect(comparison).toContainText("needs the fewest box tests");
+  for (const [algorithm, words] of [
+    ["Naive all-pairs", /Nothing is skipped here/],
+    ["Uniform grid", /The yellow cell holds \d+ boxes/],
+    ["Octree", /Only boxes in the same part are compared/],
+    ["Sweep and prune", /The blue plane reaches the yellow box/],
+    ["Static BVH", /(Each group is down to one box|The two groups|This is one group)/],
+    ["Dynamic AABB tree", /moving boxes stayed inside their larger outer box/],
+  ] as const) {
+    await comparison.getByRole("button", { name: algorithm }).click();
+    await expect(main.getByText(words).first()).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});
+
+test("without WebGL only the view says so", async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  const errors = watchErrors(page);
+  await page.goto("./");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("alert").first()).toContainText("cannot draw the 3D view");
+  await main.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(main.getByText("The same frame with each algorithm")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the scene waits for a visitor who asks for less motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  const main = page.getByRole("main");
+  await expect(main.getByText(/your device asks for less motion/)).toBeVisible();
+  await main.getByRole("button", { name: "Play", exact: true }).click();
+  const frame = page.locator("dt", { hasText: /^Frame$/ }).locator("+ dd");
+  await expect(frame).not.toHaveText("0");
+});
+
+test("a finger can scroll past a view that turns", async ({ page }) => {
+  for (const path of ["./", "scenarios/blue-noise-terrain/"]) {
+    await page.goto(path);
+    await expect(page.locator("canvas").first()).toHaveCSS("touch-action", "pan-y");
+  }
+});
+
+test("the lessons can be walked through in order", async ({ page }) => {
+  await page.goto("explain/#capsules");
+  const main = page.getByRole("main");
+  await main.getByRole("link", { name: "Next: In a physics engine →" }).click();
+  await expect(page).toHaveURL(/#physics-engine$/);
+  await main.getByRole("link", { name: "Next: Convex shapes →" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Do two convex shapes overlap?");
+  await expect(main.getByText("Lesson 11 of 11")).toBeVisible();
+  await main.getByRole("link", { name: "← In a physics engine" }).click();
+  await expect(page.getByRole("heading", { name: "10. In a physics engine" })).toBeInViewport();
+});
+
 test("the theme choice survives a page change and a reload", async ({ page }) => {
   await page.goto("explain/");
   const colorMode = page.getByRole("switch", { name: "Color mode" });

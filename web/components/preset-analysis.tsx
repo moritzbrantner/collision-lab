@@ -67,9 +67,9 @@ const ALGORITHMS: { id: AlgorithmId; label: string }[] = [
 const PRESET_COLUMNS: LabColumn<PresetAnalysis>[] = [
   {
     id: "workload",
-    header: "Workload",
+    header: "Scene",
     accessor: (row) => row.preset.id,
-    width: "18rem",
+    width: "15rem",
     cellClassName: "px-5 py-5 align-top",
     cell: ({ row }) => (
       <>
@@ -79,27 +79,7 @@ const PRESET_COLUMNS: LabColumn<PresetAnalysis>[] = [
         <div
           className={`mt-3 text-xs font-semibold ${row.pairParity ? "tone-success" : "tone-destructive"}`}
         >
-          {row.pairParity ? "exact pair parity" : "PAIR MISMATCH"}
-        </div>
-      </>
-    ),
-  },
-  {
-    id: "configuration",
-    header: "Rust configuration",
-    accessor: (row) => row.preset.config,
-    width: "18rem",
-    cellClassName: "px-5 py-5 align-top font-mono text-xs leading-6 text-muted-foreground",
-    cell: ({ row }) => (
-      <>
-        <div>
-          {row.preset.config.scenario}, seed {row.preset.config.seed}
-        </div>
-        <div>world ±{row.preset.config.worldExtent.toFixed(2)}</div>
-        <div>half extent {row.preset.config.halfExtent.toFixed(2)}</div>
-        <div>grid cell {row.preset.config.cellSize.toFixed(2)}</div>
-        <div>
-          {row.overlaps.toLocaleString()} overlaps / {row.possiblePairs.toLocaleString()} possible
+          {row.pairParity ? "all six agree" : "the algorithms disagree"}
         </div>
       </>
     ),
@@ -127,6 +107,26 @@ const PRESET_COLUMNS: LabColumn<PresetAnalysis>[] = [
       );
     },
   })),
+  {
+    id: "configuration",
+    header: "How the scene is made",
+    accessor: (row) => row.preset.config,
+    width: "18rem",
+    cellClassName: "px-5 py-5 align-top font-mono text-xs leading-6 text-muted-foreground",
+    cell: ({ row }) => (
+      <>
+        <div>
+          {row.preset.config.scenario}, seed {row.preset.config.seed}
+        </div>
+        <div>world ±{row.preset.config.worldExtent.toFixed(2)}</div>
+        <div>half extent {row.preset.config.halfExtent.toFixed(2)}</div>
+        <div>grid cell {row.preset.config.cellSize.toFixed(2)}</div>
+        <div>
+          {row.overlaps.toLocaleString()} overlaps / {row.possiblePairs.toLocaleString()} possible
+        </div>
+      </>
+    ),
+  },
 ];
 
 export function PresetAnalysis() {
@@ -185,17 +185,14 @@ export function PresetAnalysis() {
       <div className="border-b border-border p-5 sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div className="max-w-3xl">
-            <h2 className="text-lg font-semibold">Named workloads</h2>
+            <h2 className="text-lg font-semibold">Easy and hard scenes</h2>
             <p className="mt-3 leading-7 text-muted-foreground">
-              These recipes are defined in Rust. The browser asks for a name such as{" "}
-              <code className="text-foreground">bad-grid</code> or{" "}
-              <code className="text-foreground">everything-overlaps</code>; Rust chooses the world
-              extent, distribution, collider size, cell size, seed, and other parameters, then
-              measures every broad phase without serializing its pair list.
+              Each row is one kind of scene, some easy and some made to trip an algorithm up. The
+              last column lists the numbers the scene is made from.
             </p>
           </div>
           <label className="text-xs font-semibold text-muted-foreground">
-            Objects per workload
+            Boxes per scene
             <NativeSelect
               value={objects}
               onChange={(event) =>
@@ -221,7 +218,7 @@ export function PresetAnalysis() {
 
       {!error && progress < catalog.length && (
         <div className="border-b border-border px-5 py-3 text-sm text-muted-foreground sm:px-7">
-          Measuring Rust workload {progress + 1} of {catalog.length}…
+          Measuring scene {progress + 1} of {catalog.length}
         </div>
       )}
 
@@ -232,24 +229,20 @@ export function PresetAnalysis() {
         minWidth="72rem"
       />
 
-      <div className="grid gap-4 border-t border-border p-5 sm:p-7 md:grid-cols-3">
+      <div className="grid gap-4 border-t border-border p-5 sm:p-7 md:grid-cols-2">
         <Insight
-          title="Bad grid isolates a tuning failure"
-          copy={badGrid ? badGridInsight(badGrid) : "Measuring the oversized-cell workload…"}
+          title="Grid cells that are too large"
+          copy={badGrid ? badGridInsight(badGrid) : "Measuring"}
         />
         <Insight
           title="Everything overlaps"
           copy={
             everythingOverlaps
               ? worstCaseExact
-                ? `All ${everythingOverlaps.possiblePairs.toLocaleString()} unique pairs are exact overlaps, so every broad phase must ultimately test them. There is nothing spatial to prune.`
-                : "The worst-case invariant did not hold; inspect parity before drawing conclusions."
-              : "Measuring the all-overlap workload…"
+                ? `All ${everythingOverlaps.possiblePairs.toLocaleString()} unique pairs overlap, so every algorithm has to test all of them. There is nothing to skip.`
+                : "Some algorithm did not test every pair, which should not happen here."
+              : "Measuring"
           }
-        />
-        <Insight
-          title="Same recipe, same work"
-          copy="Rust owns each recipe under its name, so every run of a name measures the same scene."
         />
       </div>
     </section>
@@ -261,7 +254,7 @@ function badGridInsight(row: PresetAnalysis) {
   const baseline = row.measurements.find((measurement) => measurement.algorithm === "naive");
   if (!grid || !baseline || baseline.aabbTests === 0) return "No comparable grid result.";
   const share = (100 * grid.aabbTests) / baseline.aabbTests;
-  return `The deliberately oversized cell makes the grid perform ${share.toFixed(1)}% as many exact AABB tests as naive all-pairs in this workload. The algorithm is correct; the spatial partition is simply unhelpful.`;
+  return `With cells this large the grid still does ${share.toFixed(1)}% of the tests of the naive method. Its answer stays correct, the cells just separate too few boxes.`;
 }
 
 function Insight({ title, copy }: { title: string; copy: string }) {

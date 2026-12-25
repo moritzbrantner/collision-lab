@@ -17,6 +17,7 @@ import {
   type WebGpuNaiveRunner,
 } from "../lib/webgpu-naive";
 import { LabTable, monoColumn, type LabColumn } from "./lab-table";
+import { times } from "../lib/words";
 
 type Scenario = "uniform" | "clustered";
 
@@ -176,7 +177,7 @@ export function ComputeMode() {
             });
           }
         } catch (reason) {
-          if (!cancelled) setGpuUnavailable(String(reason));
+          if (!cancelled) setGpuUnavailable(messageOf(reason));
         }
 
         if (naiveRunner) {
@@ -189,7 +190,7 @@ export function ComputeMode() {
               });
             }
           } catch (reason) {
-            if (!cancelled) setGridGpuUnavailable(String(reason));
+            if (!cancelled) setGridGpuUnavailable(messageOf(reason));
           }
         }
 
@@ -311,7 +312,7 @@ export function ComputeMode() {
           await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
         }
       } catch (reason) {
-        if (!cancelled) setError(String(reason));
+        if (!cancelled) setError(messageOf(reason));
       } finally {
         naiveRunner?.destroy();
         gridRunner?.destroy();
@@ -369,9 +370,9 @@ export function ComputeMode() {
           <div className="max-w-3xl">
             <h2 className="text-lg font-semibold">Four combinations, measured here</h2>
             <p className="mt-3 leading-7 text-muted-foreground">
-              Every point uses the same deterministic Rust-generated AABBs. Compare naive all-pairs
-              and a uniform grid on Rust/WASM and WebGPU, while exact pair parity keeps performance
-              claims subordinate to correctness.
+              A better algorithm tests fewer pairs. A graphics card tests many pairs at once. Here
+              both are tried alone and together on the same boxes, and a time only counts when the
+              answer is exactly the same.
             </p>
           </div>
           <label className="text-xs font-semibold text-muted-foreground">
@@ -387,43 +388,46 @@ export function ComputeMode() {
           </label>
         </div>
 
+        <p aria-live="polite" className="mt-5 min-h-14 max-w-3xl leading-7">
+          {progress === COUNTS.length && finalRow ? resultWords(finalRow) : null}
+        </p>
+
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Outcome
-            label="Fastest at largest scene"
+            label="Fastest with the most boxes"
             value={winner?.label ?? "pending"}
             detail={
               winner && finalRow
                 ? `${formatMs(winner.ms)} at ${finalRow.objects.toLocaleString()} objects.`
-                : "Wait for the largest deterministic scene."
+                : "Known when the last scene is measured."
             }
           />
           <Outcome
-            label="Naive pair parity"
+            label="Naive answers on the GPU"
             value={naiveParityStatus}
-            detail="WebGPU brute force must match every Rust naive overlap bit exactly."
+            detail="Every overlap has to match the one Rust found."
           />
           <Outcome
-            label="Grid pair + work parity"
+            label="Grid answers on the GPU"
             value={gridParityStatus}
-            detail="WebGPU grid must match both the overlap bitset and Rust's unique AABB-test / occupied-cell counts."
+            detail="Overlaps, box tests and used cells have to match Rust."
           />
           <Outcome
-            label="GPU pipeline setup"
+            label="Starting the GPU"
             value={formatSetup(naiveGpuSetup, gridGpuSetup, gpuUnavailable)}
-            detail="Adapter/device creation and pipeline compilation stay outside each benchmark point."
+            detail="Happens once and is not part of the times below."
           />
         </div>
 
         {gpuUnavailable && (
           <p className="mt-5 rounded-md border edge-warning fill-warning p-4 text-sm leading-6 tone-warning">
-            {gpuUnavailable} CPU measurements will still run. Open this page in a WebGPU-capable
-            browser over HTTPS to enable GPU comparisons.
+            {gpuUnavailable} The CPU is still measured. For the graphics card, open this page in a
+            browser with WebGPU, such as a current Chrome or Edge on a computer.
           </p>
         )}
         {gridGpuUnavailable && (
           <p className="mt-5 rounded-md border edge-warning fill-warning p-4 text-sm leading-6 tone-warning">
-            WebGPU naive is available, but the uniform-grid backend could not initialize:{" "}
-            {gridGpuUnavailable}
+            The grid could not start on the graphics card: {gridGpuUnavailable}
           </p>
         )}
         {error && (
@@ -438,84 +442,86 @@ export function ComputeMode() {
 
         {progress < COUNTS.length && !error && (
           <p className="mt-4 text-sm text-muted-foreground">
-            Measuring {progress + 1} of {COUNTS.length} deterministic scenes, median of {SAMPLES}{" "}
-            samples per backend…
+            Measuring scene {progress + 1} of {COUNTS.length}, each {SAMPLES} times
           </p>
         )}
       </section>
 
       <section className="overflow-hidden rounded-md border border-border bg-muted/30">
         <div className="border-b border-border px-5 py-4 sm:px-7">
-          <h2 className="text-lg font-semibold">Four-way timing comparison</h2>
+          <h2 className="text-lg font-semibold">Times</h2>
           <p className="mt-1 max-w-4xl text-sm leading-6 text-muted-foreground">
-            CPU values time minimal scalar-return WASM entry points. GPU totals include per-point
-            preparation, upload, dispatch, synchronization, readback, and decoding; device and
-            pipeline creation are excluded.
+            The time of one answer. For the GPU it includes sending the boxes and reading the answer
+            back, but not starting the GPU.
           </p>
         </div>
-        <LabTable columns={TIMING_COLUMNS} rows={rows} rowKey="objects" minWidth="72rem" />
+        <LabTable
+          className="keep-first"
+          columns={TIMING_COLUMNS}
+          rows={rows}
+          rowKey="objects"
+          minWidth="72rem"
+        />
       </section>
 
       <section className="overflow-hidden rounded-md border border-border bg-muted/30">
         <div className="border-b border-border px-5 py-4 sm:px-7">
-          <h2 className="text-lg font-semibold">Uniform-grid work parity</h2>
+          <h2 className="text-lg font-semibold">Does the GPU do the same work?</h2>
           <p className="mt-1 max-w-4xl text-sm leading-6 text-muted-foreground">
-            Rust and WebGPU insert each body into every touched cell and globally deduplicate
-            candidate pairs before exact AABB tests. Equal work counters are a stronger check than
-            equal final overlap counts alone.
+            Both put each box into every cell it touches and test each pair once. Equal numbers of
+            tests and cells show that the GPU runs the same algorithm, not only that it finds the
+            same answer.
           </p>
         </div>
-        <LabTable columns={GRID_WORK_COLUMNS} rows={rows} rowKey="objects" minWidth="70rem" />
+        <LabTable
+          className="keep-first"
+          columns={GRID_WORK_COLUMNS}
+          rows={rows}
+          rowKey="objects"
+          minWidth="70rem"
+        />
       </section>
 
-      <section className="overflow-hidden rounded-md border border-border bg-muted/30">
-        <div className="border-b border-border px-5 py-4 sm:px-7">
-          <h2 className="text-lg font-semibold">GPU cost breakdown</h2>
-          <p className="mt-1 max-w-4xl text-sm leading-6 text-muted-foreground">
-            Pass-only values require the adapter's timestamp-query feature. Submit→map contains
-            queueing, compute, copies, synchronization, and mapping, so it is not additive with the
-            pass columns.
-          </p>
-        </div>
-        <LabTable columns={GPU_COST_COLUMNS} rows={rows} rowKey="objects" minWidth="76rem" />
-      </section>
+      {gpuUnavailable ? null : (
+        <section className="overflow-hidden rounded-md border border-border bg-muted/30">
+          <div className="border-b border-border px-5 py-4 sm:px-7">
+            <h2 className="text-lg font-semibold">GPU cost breakdown</h2>
+            <p className="mt-1 max-w-4xl text-sm leading-6 text-muted-foreground">
+              Pass-only values require the adapter's timestamp-query feature. Submit→map contains
+              queueing, compute, copies, synchronization, and mapping, so it is not additive with
+              the pass columns.
+            </p>
+          </div>
+          <LabTable
+            className="keep-first"
+            columns={GPU_COST_COLUMNS}
+            rows={rows}
+            rowKey="objects"
+            minWidth="76rem"
+          />
+        </section>
+      )}
 
-      <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <ComputeNote
-          title="Algorithmic gain on CPU"
-          copy={
-            finalRow
-              ? `At ${finalRow.objects.toLocaleString()} objects, CPU grid is ${formatRatio(finalRow.cpuNaiveMs / finalRow.cpuGridMs)} relative to CPU naive.`
-              : "Measures how much the uniform grid gains without changing hardware."
-          }
-        />
-        <ComputeNote
-          title="Parallelism gain for naive"
-          copy={
-            naiveGpuCrossover
-              ? `End-to-end WebGPU brute force first beats CPU brute force at the measured ${naiveGpuCrossover.objects.toLocaleString()}-object point.`
-              : "No parity-valid end-to-end WebGPU brute-force crossover has appeared yet."
-          }
-        />
-        <ComputeNote
-          title="Parallelism gain for grid"
-          copy={
-            gridGpuCrossover
-              ? `End-to-end WebGPU grid first beats CPU grid at the measured ${gridGpuCrossover.objects.toLocaleString()}-object point.`
-              : "No parity-and-work-valid end-to-end WebGPU-grid crossover has appeared yet."
-          }
-        />
-        <ComputeNote
-          title="Combined gain"
-          copy={
-            finalRow?.gpuGrid &&
-            finalRow.gridPairParity === true &&
-            finalRow.gridWorkParity === true
-              ? `At the largest scene, WebGPU grid is ${formatRatio(finalRow.cpuNaiveMs / finalRow.gpuGrid.totalMs)} relative to CPU naive.`
-              : "Combines algorithmic pruning with GPU parallelism once grid parity is proven."
-          }
-        />
-      </section>
+      {gpuUnavailable ? null : (
+        <section className="grid gap-4 md:grid-cols-2">
+          <ComputeNote
+            title="When the GPU pays off without the grid"
+            copy={
+              naiveGpuCrossover
+                ? `Testing every pair is faster on the GPU from ${naiveGpuCrossover.objects.toLocaleString()} boxes on.`
+                : "The CPU has been faster in every scene so far, because sending the boxes to the GPU and reading the answer back takes time too."
+            }
+          />
+          <ComputeNote
+            title="When the GPU pays off with the grid"
+            copy={
+              gridGpuCrossover
+                ? `The grid is faster on the GPU from ${gridGpuCrossover.objects.toLocaleString()} boxes on.`
+                : "The CPU has been faster in every scene so far. The grid leaves few tests, so there is little to gain from testing many at once."
+            }
+          />
+        </section>
+      )}
 
       <section className="rounded-md border border-border bg-muted/40 p-5 sm:p-7">
         <h2 className="text-lg font-semibold">Measurement contract</h2>
@@ -549,6 +555,8 @@ export function ComputeMode() {
     </div>
   );
 }
+
+const messageOf = (reason: unknown) => (reason instanceof Error ? reason.message : String(reason));
 
 function assertRustOracleContract(naive: Snapshot, grid: Snapshot) {
   if (naive.pairs.length !== naive.stats.spatialOverlaps) {
@@ -735,10 +743,15 @@ function formatSetup(
   return formatMs(naive.setupMs + grid.setupMs);
 }
 
-function formatRatio(ratio: number) {
-  if (!Number.isFinite(ratio)) return "none";
-  if (ratio >= 1) return `${ratio.toFixed(ratio >= 10 ? 1 : 2)}× faster`;
-  return `${(1 / ratio).toFixed(2)}× slower`;
+/** Answers the question of the page for the largest scene. A wrong GPU answer is left out. */
+function resultWords(row: ComputeRow) {
+  const boxes = `On this device, with ${row.objects.toLocaleString()} boxes,`;
+  const faster = (ms: number) => `${times(row.cpuNaiveMs / ms)} times as fast`;
+  const grid = `the better algorithm is ${faster(row.cpuGridMs)} as testing every pair`;
+  const gpu = row.naiveParity ? row.gpuNaive : null;
+  const both = row.gridPairParity && row.gridWorkParity ? row.gpuGrid : null;
+  if (!gpu || !both) return `${boxes} ${grid}.`;
+  return `${boxes} ${grid} on the CPU. The GPU alone is ${faster(gpu.totalMs)}, and both together are ${faster(both.totalMs)}.`;
 }
 
 function formatPercent(value: number) {
