@@ -7,6 +7,8 @@ import { NativeSelect } from "@moritzbrantner/ui/components/stable/native-select
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { TouchPad } from "./touch-pad";
+import { prefersReducedMotion } from "./view-problem";
 import initZombieWasm, { ZombieArenaWorld } from "../lib/zombie-arena-wasm-pkg/zombie_arena_wasm";
 
 type Vec2 = [number, number];
@@ -111,6 +113,13 @@ export function ZombieArenaScenario() {
   const [showCcd, setShowCcd] = useState(true);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [startsStill, setStartsStill] = useState(false);
+
+  useEffect(() => {
+    if (!prefersReducedMotion()) return;
+    setStartsStill(true);
+    setPaused(true);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -281,7 +290,7 @@ export function ZombieArenaScenario() {
   if (!ready || !snapshot) {
     return (
       <div className="grid min-h-[34rem] place-items-center rounded-md border border-border bg-card text-sm text-muted-foreground">
-        Loading the deterministic Rust/WASM arena…
+        Loading the arena
       </div>
     );
   }
@@ -293,9 +302,10 @@ export function ZombieArenaScenario() {
           <div className="max-w-3xl">
             <h2 className="text-lg font-semibold">Survive the waves</h2>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              WASD moves. Aim with the pointer and hold click to fire. Switch to Build mode and
-              click a grid cell to place a barricade. Zombies use direct pursuit with axis-separated
-              obstacle sliding, then chew through anything you build.
+              Walk with WASD, aim with the mouse and hold the button to shoot. On a touch screen use
+              the arrows to walk, and hold a finger on the arena to aim and shoot. With Build
+              barricades on, a click or tap places a wall. Zombies walk straight at you and break
+              through what you build.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -325,8 +335,23 @@ export function ZombieArenaScenario() {
             className="aspect-[9/7] dark w-full touch-none rounded-md border border-border bg-card outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           />
 
+          {paused ? (
+            <p role="status" className="mt-4 text-sm">
+              {startsStill && snapshot.frame === 0
+                ? "The game waits because your device asks for less motion. Press Resume to start it."
+                : "Paused. Press Resume to go on."}
+            </p>
+          ) : null}
+          <TouchPad
+            className="mx-auto mt-4 w-fit"
+            hold={(key, active) => {
+              if (active) keysRef.current.add(key);
+              else keysRef.current.delete(key);
+            }}
+          />
+
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
-            <span>WASD, pointer aim, hold click = pistol</span>
+            <span className="max-sm:hidden">WASD to walk, hold the mouse button to shoot</span>
             <span className="font-mono">
               fixed dt {(snapshot.fixedDt * 1000).toFixed(2)} ms, frame {snapshot.frame}
             </span>
@@ -353,7 +378,7 @@ export function ZombieArenaScenario() {
             ))}
           </NativeSelect>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">
-            The game state should remain equivalent while the broad-phase implementation changes.
+            The game plays the same with each of them. Only the number of box tests below changes.
           </p>
 
           <Button
@@ -390,11 +415,11 @@ export function ZombieArenaScenario() {
                 label="possible pairs"
                 value={snapshot.stats.possiblePairs.toLocaleString()}
               />
-              <Metric label="AABB tests" value={snapshot.stats.aabbTests.toLocaleString()} />
+              <Metric label="box tests" value={snapshot.stats.aabbTests.toLocaleString()} />
               <Metric label="avoided" value={`${broadPhaseAvoided.toFixed(1)}%`} />
               <Metric label="overlaps" value={snapshot.stats.overlaps.toLocaleString()} />
-              <Metric label="CCD tests" value={snapshot.stats.ccdTests.toLocaleString()} />
-              <Metric label="CCD hits" value={snapshot.stats.ccdHits.toLocaleString()} />
+              <Metric label="bullet tests" value={snapshot.stats.ccdTests.toLocaleString()} />
+              <Metric label="bullet hits" value={snapshot.stats.ccdHits.toLocaleString()} />
             </div>
             {snapshot.stats.occupiedCells > 0 && (
               <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">

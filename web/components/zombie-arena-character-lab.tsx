@@ -7,6 +7,7 @@ import { Button } from "@moritzbrantner/ui/components/stable/button";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
+import { Viewport, createRenderer, prefersReducedMotion } from "./viewport";
 import initCharacterWasm, {
   HumanoidAnimator,
 } from "../lib/zombie-arena-character-wasm-pkg/zombie_arena_character_wasm";
@@ -72,16 +73,29 @@ export function ZombieArenaCharacterLab() {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const animatorRef = useRef<HumanoidAnimator | null>(null);
   const clipRef = useRef<ClipName>("walk");
-  const clipStartedRef = useRef(0);
+  /** Seconds of the clip that were played. */
+  const clipTimeRef = useRef(0);
+  const playingRef = useRef(true);
   const [clip, setClip] = useState<ClipName>("walk");
+  const [playing, setPlaying] = useState(true);
   const [model, setModel] = useState<ModelSnapshot | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    clipRef.current = clip;
-    clipStartedRef.current = performance.now();
-  }, [clip]);
+    if (prefersReducedMotion()) setPlaying(false);
+  }, []);
+
+  useEffect(() => {
+    playingRef.current = playing;
+  }, [playing]);
+
+  const choose = (next: ClipName) => {
+    clipRef.current = next;
+    clipTimeRef.current = 0;
+    setClip(next);
+    setPlaying(true);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -91,7 +105,6 @@ export function ZombieArenaCharacterLab() {
         const animator = new HumanoidAnimator();
         animatorRef.current = animator;
         setModel(JSON.parse(animator.model_json()) as ModelSnapshot);
-        clipStartedRef.current = performance.now();
         setReady(true);
       })
       .catch((reason: unknown) => {
@@ -112,13 +125,14 @@ export function ZombieArenaCharacterLab() {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x09090b);
 
-    const width = Math.max(mount.clientWidth, 320);
-    const height = Math.max(mount.clientHeight, 420);
+    const width = Math.max(mount.clientWidth, 1);
+    const height = Math.max(mount.clientHeight, 1);
     const camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 50);
     camera.position.set(4.2, 3.1, 6.8);
     camera.lookAt(0, 0.8, 0);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = createRenderer(mount);
+    if (!renderer) return;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = true;
@@ -159,8 +173,8 @@ export function ZombieArenaCharacterLab() {
     scene.add(zombie.root);
 
     const resizeObserver = new ResizeObserver(() => {
-      const nextWidth = Math.max(mount.clientWidth, 320);
-      const nextHeight = Math.max(mount.clientHeight, 420);
+      const nextWidth = Math.max(mount.clientWidth, 1);
+      const nextHeight = Math.max(mount.clientHeight, 1);
       renderer.setSize(nextWidth, nextHeight);
       camera.aspect = nextWidth / nextHeight;
       camera.updateProjectionMatrix();
@@ -168,12 +182,14 @@ export function ZombieArenaCharacterLab() {
     resizeObserver.observe(mount);
 
     let frameHandle = 0;
+    let previous = performance.now();
     const render = (now: number) => {
+      if (playingRef.current) clipTimeRef.current += Math.max(0, now - previous) / 1000;
+      previous = now;
       const animator = animatorRef.current;
       if (animator) {
-        const seconds = Math.max(0, now - clipStartedRef.current) / 1000;
         const pose = JSON.parse(
-          animator.sample_pose_json(clipRef.current, seconds),
+          animator.sample_pose_json(clipRef.current, clipTimeRef.current),
         ) as PoseSnapshot;
         applyPose(player, pose);
         applyPose(zombie, pose);
@@ -219,22 +235,38 @@ export function ZombieArenaCharacterLab() {
 
       <div className="grid lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="p-4 sm:p-6">
-          <div
-            ref={mountRef}
+          <Viewport
             className="min-h-[28rem] overflow-hidden rounded-md border border-border bg-card"
-            aria-label="Player and zombie sharing the same procedural humanoid rig"
-          />
+            loading={ready ? undefined : "Loading the figures"}
+          >
+            <div
+              ref={mountRef}
+              className="absolute inset-0"
+              role="img"
+              aria-label="Player and zombie sharing the same procedural humanoid rig"
+            />
+          </Viewport>
           <div className="mt-4 flex flex-wrap gap-2">
             {CLIPS.map(([value, label]) => (
               <Button
                 size="sm"
                 key={value}
-                onClick={() => setClip(value)}
+                aria-pressed={clip === value}
+                onClick={() => choose(value)}
                 variant={clip === value ? "default" : "outline"}
               >
                 {label}
               </Button>
             ))}
+            <Button
+              size="sm"
+              variant="outline"
+              className="ml-auto"
+              disabled={!ready}
+              onClick={() => setPlaying((value) => !value)}
+            >
+              {playing ? "Pause" : "Play"}
+            </Button>
           </div>
         </div>
 

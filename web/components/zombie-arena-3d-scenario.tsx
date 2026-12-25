@@ -5,9 +5,11 @@ import { CheckControl, Metric } from "./readouts";
 import { Button } from "@moritzbrantner/ui/components/stable/button";
 import { NativeSelect } from "@moritzbrantner/ui/components/stable/native-select";
 
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
+import { Viewport, createRenderer, prefersReducedMotion } from "./viewport";
 import initZombie3dWasm, {
   ZombieArena3dWorld,
 } from "../lib/zombie-arena-3d-wasm-pkg/zombie_arena_3d_wasm";
@@ -175,6 +177,16 @@ export function ZombieArena3dScenario() {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [interactionError, setInteractionError] = useState<string | null>(null);
+  /** Looking around needs a mouse that the page can hold. A phone or tablet has none. */
+  const [touchOnly, setTouchOnly] = useState(false);
+  const [cannotDraw, setCannotDraw] = useState(false);
+
+  useEffect(() => {
+    setTouchOnly(
+      window.matchMedia("(any-pointer: coarse)").matches &&
+        !window.matchMedia("(any-pointer: fine)").matches,
+    );
+  }, []);
 
   const applySnapshot = (raw: string) => {
     const next = parseSnapshot(raw);
@@ -240,9 +252,10 @@ export function ZombieArena3dScenario() {
     if (document.pointerLockElement === arenaRef.current) document.exitPointerLock();
 
     const showExplanations = () => {
-      document
-        .getElementById("zombie-arena-3d-explanations")
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById("zombie-arena-3d-explanations")?.scrollIntoView({
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+        block: "start",
+      });
     };
 
     if (document.fullscreenElement === arenaRef.current) {
@@ -402,12 +415,14 @@ export function ZombieArena3dScenario() {
     scene.background = new THREE.Color(0x09090b);
     scene.fog = new THREE.Fog(0x09090b, 18, 43);
 
-    const width = Math.max(mount.clientWidth, 320);
-    const height = Math.max(mount.clientHeight, 520);
+    const width = Math.max(mount.clientWidth, 1);
+    const height = Math.max(mount.clientHeight, 1);
     const camera = new THREE.PerspectiveCamera(58, width / height, 0.08, 100);
     camera.position.set(0.8, 3.5, 5.5);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = createRenderer(mount);
+    setCannotDraw(!renderer);
+    if (!renderer) return;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = true;
@@ -464,8 +479,8 @@ export function ZombieArena3dScenario() {
     renderRef.current = resources;
 
     const resizeObserver = new ResizeObserver(() => {
-      const nextWidth = Math.max(mount.clientWidth, 320);
-      const nextHeight = Math.max(mount.clientHeight, 520);
+      const nextWidth = Math.max(mount.clientWidth, 1);
+      const nextHeight = Math.max(mount.clientHeight, 1);
       renderer.setSize(nextWidth, nextHeight);
       camera.aspect = nextWidth / nextHeight;
       camera.updateProjectionMatrix();
@@ -563,6 +578,18 @@ export function ZombieArena3dScenario() {
     }
   };
 
+  const unplayable = touchOnly
+    ? {
+        title: "This game needs a mouse and a keyboard",
+        help: "Open this page on a computer to play it. The figures and the path finding comparison below work here, and so do the other two scenarios.",
+      }
+    : cannotDraw
+      ? {
+          title: "This browser cannot draw the arena",
+          help: "The game needs WebGL. Turn on hardware acceleration in the browser settings, or open this page in another browser. The flat Zombie Arena works without it.",
+        }
+      : null;
+
   if (error) {
     return (
       <div className="rounded-md border edge-destructive fill-destructive p-6 text-sm tone-destructive">
@@ -574,7 +601,7 @@ export function ZombieArena3dScenario() {
   if (!ready || !snapshot) {
     return (
       <div className="grid min-h-[36rem] place-items-center rounded-md border border-border bg-card text-sm text-muted-foreground">
-        Loading the deterministic Rust/WASM 3D arena…
+        Loading the arena
       </div>
     );
   }
@@ -591,16 +618,19 @@ export function ZombieArena3dScenario() {
               Third-person shooting with dynamic A* navigation
             </h2>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              Play opens the arena fullscreen and locks the mouse to the game. WASD moves, Space
-              jumps, mouse look rotates the camera, and click fires. Press Escape to release the
-              mouse and open the pause menu. Toggle Build mode with B to place grid-snapped
-              barricades four metres ahead; Shift-click removes one. Every mutation invalidates
-              zombie routes, and Rust recomputes deterministic smoothed A* paths around the new
-              obstacle field.
+              Play opens the arena in fullscreen and holds the mouse. Walk with WASD, jump with
+              Space, look with the mouse and click to shoot. B switches to building: a click places
+              a wall four metres ahead, Shift-click removes one. Zombies then look for a new way
+              around it. Escape frees the mouse and opens the menu.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" onClick={paused ? enterGameplay : pauseForMenu}>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={unplayable !== null}
+              onClick={paused ? enterGameplay : pauseForMenu}
+            >
               {paused ? "Play fullscreen" : "Pause"}
             </Button>
             <Button size="sm" onClick={restart}>
@@ -653,7 +683,9 @@ export function ZombieArena3dScenario() {
                 : "cursor-crosshair border-border focus:border-primary/60"
             }`}
           >
-            <div ref={mountRef} className="absolute inset-0" />
+            <Viewport className="absolute inset-0">
+              <div ref={mountRef} className="absolute inset-0" />
+            </Viewport>
             <div
               className={`pointer-events-none absolute left-1/2 top-1/2 z-10 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border ${
                 buildMode ? "edge-warning" : "edge-info"
@@ -681,47 +713,60 @@ export function ZombieArena3dScenario() {
                 onPointerDown={(event) => event.stopPropagation()}
               >
                 <div className="w-full max-w-md rounded-md border border-border bg-card/95 p-6 shadow-2xl">
-                  <h3 className="text-2xl font-semibold text-foreground">
-                    {snapshot.frame === 0 ? "Ready to play" : "Paused"}
-                  </h3>
-                  <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                    The simulation is paused while the pointer is released. Resume returns to
-                    fullscreen mouse-look; Escape always gives control of the mouse back.
-                  </p>
-                  {interactionError && (
-                    <p
-                      className="mt-3 rounded-md border edge-warning fill-warning px-3 py-2 text-xs leading-5 tone-warning"
-                      aria-live="polite"
-                    >
-                      {interactionError}
-                    </p>
+                  {unplayable ? (
+                    <>
+                      <h3 className="text-2xl font-semibold text-foreground">{unplayable.title}</h3>
+                      <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                        {unplayable.help}
+                      </p>
+                      <Button asChild className="mt-6 w-full" variant="outline">
+                        <Link href="/scenarios/">Other scenarios</Link>
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <h3 className="text-2xl font-semibold text-foreground">
+                        {snapshot.frame === 0 ? "Ready to play" : "Paused"}
+                      </h3>
+                      <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                        The game waits while the mouse is free. Escape always gives it back to you.
+                      </p>
+                      {interactionError && (
+                        <p
+                          className="mt-3 rounded-md border edge-warning fill-warning px-3 py-2 text-xs leading-5 tone-warning"
+                          aria-live="polite"
+                        >
+                          {interactionError}
+                        </p>
+                      )}
+                      <div className="mt-6 grid gap-2 sm:grid-cols-2">
+                        <Button size="sm" onClick={enterGameplay}>
+                          {snapshot.frame === 0 ? "Play fullscreen" : "Resume"}
+                        </Button>
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            restart();
+                            enterGameplay();
+                          }}
+                          variant="outline"
+                        >
+                          Restart
+                        </Button>
+                        <Button
+                          size="sm"
+                          onClick={leaveToExplanations}
+                          className="sm:col-span-2"
+                          variant="outline"
+                        >
+                          Back to explanations
+                        </Button>
+                      </div>
+                      <p className="mt-4 text-xs text-muted-foreground">
+                        WASD, Space jump, B build, mouse look, click action, Escape menu
+                      </p>
+                    </>
                   )}
-                  <div className="mt-6 grid gap-2 sm:grid-cols-2">
-                    <Button size="sm" onClick={enterGameplay}>
-                      {snapshot.frame === 0 ? "Play fullscreen" : "Resume"}
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        restart();
-                        enterGameplay();
-                      }}
-                      variant="outline"
-                    >
-                      Restart
-                    </Button>
-                    <Button
-                      size="sm"
-                      onClick={leaveToExplanations}
-                      className="sm:col-span-2"
-                      variant="outline"
-                    >
-                      Back to explanations
-                    </Button>
-                  </div>
-                  <p className="mt-4 text-xs text-muted-foreground">
-                    WASD, Space jump, B build, mouse look, click action, Escape menu
-                  </p>
                 </div>
               </div>
             )}

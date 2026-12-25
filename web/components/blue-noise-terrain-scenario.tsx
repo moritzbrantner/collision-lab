@@ -11,6 +11,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 import initWasm, { BlueNoiseTerrainWorld } from "../lib/wasm-pkg/collision_wasm";
+import { TouchPad } from "./touch-pad";
+import { Viewport, createRenderer, letTouchScroll } from "./viewport";
 
 type Vec2 = [number, number];
 type Vec3 = [number, number, number];
@@ -203,11 +205,12 @@ export function BlueNoiseTerrainScenario() {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x080b0e);
     scene.fog = new THREE.Fog(0x080b0e, 25, 58);
-    const width = Math.max(mount.clientWidth, 320);
-    const height = Math.max(mount.clientHeight, 520);
+    const width = Math.max(mount.clientWidth, 1);
+    const height = Math.max(mount.clientHeight, 1);
     const camera = new THREE.PerspectiveCamera(52, width / height, 0.08, 120);
     camera.position.set(11, 10, 14);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = createRenderer(mount);
+    if (!renderer) return;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -277,6 +280,7 @@ export function BlueNoiseTerrainScenario() {
     controls.maxPolarAngle = Math.PI * 0.47;
     controls.minDistance = 5;
     controls.maxDistance = 30;
+    letTouchScroll(renderer.domElement);
     const resources: RenderResources = {
       scene,
       camera,
@@ -295,8 +299,8 @@ export function BlueNoiseTerrainScenario() {
     resourcesRef.current = resources;
 
     const resizeObserver = new ResizeObserver(() => {
-      const nextWidth = Math.max(mount.clientWidth, 320);
-      const nextHeight = Math.max(mount.clientHeight, 520);
+      const nextWidth = Math.max(mount.clientWidth, 1);
+      const nextHeight = Math.max(mount.clientHeight, 1);
       renderer.setSize(nextWidth, nextHeight);
       camera.aspect = nextWidth / nextHeight;
       camera.updateProjectionMatrix();
@@ -401,52 +405,37 @@ export function BlueNoiseTerrainScenario() {
         </p>
       ) : null}
 
-      <div
-        role="application"
-        aria-label="Blue-noise triangle terrain collision scenario"
-        className="dark relative h-[60dvh] min-h-96 touch-none text-foreground lg:h-[min(70dvh,38rem)]"
-      >
-        <div ref={mountRef} className="absolute inset-0" />
-        {!terrain && !error ? (
-          <div className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">
-            Generating deterministic terrain…
-          </div>
-        ) : null}
-        <div className="pointer-events-none absolute left-3 top-3 rounded-lg border border-border bg-card/95 px-3 py-2 text-xs leading-5 text-foreground backdrop-blur">
-          <span className="hidden sm:inline">
-            WASD / arrows move, Space jumps, Drag rotates, Wheel zooms
-          </span>
-          <span className="sm:hidden">Use the controls to move and jump</span>
-          <br />
-          Rapier triangle {snapshot?.contact.triangle ?? "none"},{" "}
-          {snapshot?.grounded ? "grounded" : "airborne"}
-        </div>
-        <div className="absolute bottom-4 left-4 grid grid-cols-3 gap-2 sm:hidden">
-          <span />
-          <TouchButton label="Move forward" onHold={(active) => holdKey("w", active)}>
-            ↑
-          </TouchButton>
-          <span />
-          <TouchButton label="Move left" onHold={(active) => holdKey("a", active)}>
-            ←
-          </TouchButton>
-          <TouchButton label="Move backward" onHold={(active) => holdKey("s", active)}>
-            ↓
-          </TouchButton>
-          <TouchButton label="Move right" onHold={(active) => holdKey("d", active)}>
-            →
-          </TouchButton>
-        </div>
-        <Button
-          size="sm"
-          onPointerDown={() => {
-            jumpRef.current = true;
-          }}
-          className="absolute bottom-4 right-4"
-          variant="outline"
+      <div role="application" aria-label="Blue-noise triangle terrain collision scenario">
+        <Viewport
+          className="h-[60dvh] min-h-96 lg:h-[min(70dvh,38rem)]"
+          loading={terrain || error ? undefined : "Loading the terrain"}
         >
-          Jump
-        </Button>
+          <div ref={mountRef} className="absolute inset-0" />
+          <div className="pointer-events-none absolute left-3 top-3 rounded-lg border border-border bg-card/95 px-3 py-2 text-xs leading-5 text-foreground backdrop-blur">
+            <span className="hidden sm:inline">
+              WASD or arrows move, Space jumps, drag turns the view, scroll zooms
+            </span>
+            <span className="sm:hidden">Arrows move, a sideways swipe turns the view</span>
+            <br />
+            Rapier triangle {snapshot?.contact.triangle ?? "none"},{" "}
+            {snapshot?.grounded ? "grounded" : "airborne"}
+          </div>
+          <TouchPad hold={holdKey} className="absolute bottom-4 left-4" />
+          <Button
+            size="sm"
+            onPointerDown={() => {
+              jumpRef.current = true;
+            }}
+            onClick={(event) => {
+              // A press of Enter, which has no pointer event before it.
+              if (event.detail === 0) jumpRef.current = true;
+            }}
+            className="absolute bottom-4 right-4 min-h-11 touch-none select-none"
+            variant="outline"
+          >
+            Jump
+          </Button>
+        </Viewport>
       </div>
 
       {terrain ? (
@@ -469,32 +458,6 @@ export function BlueNoiseTerrainScenario() {
         </details>
       ) : null}
     </section>
-  );
-}
-
-function TouchButton({
-  children,
-  label,
-  onHold,
-}: {
-  children: string;
-  label: string;
-  onHold: (active: boolean) => void;
-}) {
-  return (
-    <Button
-      size="sm"
-      aria-label={label}
-      onPointerDown={(event) => {
-        event.currentTarget.setPointerCapture(event.pointerId);
-        onHold(true);
-      }}
-      onPointerUp={() => onHold(false)}
-      onPointerCancel={() => onHold(false)}
-      variant="outline"
-    >
-      {children}
-    </Button>
   );
 }
 
