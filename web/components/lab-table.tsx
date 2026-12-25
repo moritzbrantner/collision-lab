@@ -7,14 +7,26 @@ const HEADER = "px-5 py-3";
 /** Collision Lab's result table: the shared semantic table with lab host styling. */
 export function LabTable<TRow>({ className, columns, ...props }: TableProps<TRow>) {
   return (
-    <Table
-      className={className ? `lab-table ${className}` : "lab-table"}
-      columns={columns.map((column) => ({
-        ...column,
-        headerClassName: column.headerClassName ?? HEADER,
-      }))}
-      {...props}
-    />
+    <>
+      <SwipeHint />
+      <Table
+        className={className ? `lab-table ${className}` : "lab-table"}
+        columns={columns.map((column) => ({
+          ...column,
+          headerClassName: column.headerClassName ?? HEADER,
+        }))}
+        {...props}
+      />
+    </>
+  );
+}
+
+/** Every table here is wider than a phone, which does not show a scroll bar. */
+export function SwipeHint() {
+  return (
+    <p className="px-5 py-2 text-xs text-muted-foreground sm:hidden">
+      Swipe the table sideways for more columns.
+    </p>
   );
 }
 

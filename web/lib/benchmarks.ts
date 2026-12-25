@@ -1,5 +1,6 @@
 import committed from "../../.performance/results.json";
 import initWasm, { BroadPhaseWorkload, MovingWorkload } from "./wasm-pkg/collision_wasm";
+import { count, fewestTestsWords } from "./words";
 
 type Sample = { dimensions: Record<string, number>; metrics: Record<string, number> };
 
@@ -22,6 +23,8 @@ export type Workload = {
   columns: Column[];
   rows: Row[];
   run?: Run;
+  /** States the result of the largest row. */
+  result(last: Row): string;
   /** Names of the operations in .performance/contract.json. */
   operations: string[];
 };
@@ -66,6 +69,12 @@ function broadPhase(id: string, label: string, scenario: string, description: st
     ],
     rows: rows(`broad-phase-${id}-fixed-density`),
     operations: [`broad-phase-${id}-fixed-density`],
+    result({ size, counts }) {
+      const others = algorithms
+        .filter((algorithm) => algorithm.id !== "naive")
+        .map((algorithm) => ({ label: algorithm.label, tests: counts[testsOf(algorithm.id)]! }));
+      return `With ${count(size)} boxes: ${fewestTestsWords(others, counts[testsOf("naive")]!)}`;
+    },
     run(index, report) {
       const scene = new BroadPhaseWorkload(scenario, index + 1);
       for (const algorithm of algorithms) {
@@ -105,6 +114,10 @@ export const workloads: Workload[] = [
     ],
     rows: rows("retained-dynamic-tree-frame-sync"),
     operations: ["retained-dynamic-tree-frame-sync"],
+    result({ size, counts }) {
+      const share = counts["reinsertions"]! / counts["body-updates"]!;
+      return `With ${count(size)} boxes the tree changed for ${Math.round(100 * share)}% of the movements and was never built again.`;
+    },
     run(index, report) {
       const scene = new MovingWorkload(index + 1);
       const [[built, copied, moved, inserted], ms] = timed(() => scene.run());
@@ -135,6 +148,9 @@ export const workloads: Workload[] = [
     ],
     rows: rows("shared-flow-field-fixed-goal", "shared-flow-field-change-rebuild"),
     operations: ["shared-flow-field-fixed-goal", "shared-flow-field-change-rebuild"],
+    result({ size, counts }) {
+      return `${count(size)} zombies search ${count(counts["expanded-cells"]!)} cells, exactly as many as one zombie.`;
+    },
   },
 ];
 

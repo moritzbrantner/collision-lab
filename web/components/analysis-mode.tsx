@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import initWasm, { DemoWorld } from "../lib/wasm-pkg/collision_wasm";
 import { BroadPhaseCharts, type BroadPhase } from "./broad-phase-charts";
 import { LabTable, monoColumn, type LabColumn } from "./lab-table";
+import { count, fewestTestsWords, times } from "../lib/words";
 
 type Scenario = "uniform" | "clustered";
 
@@ -142,15 +143,17 @@ export function AnalysisMode() {
   }, [scenario]);
 
   const finalRow = rows.at(-1);
-  const bestAtLargest = useMemo(() => {
-    if (!finalRow) return null;
-    return ALGORITHMS.filter((algorithm) => algorithm.id !== "naive")
-      .map((algorithm) => ({
-        algorithm,
-        measurement: finalRow.measurements[algorithm.id],
-      }))
-      .sort((left, right) => left.measurement.tests - right.measurement.tests)[0];
-  }, [finalRow]);
+  const others = useMemo(
+    () =>
+      finalRow
+        ? ALGORITHMS.filter(({ id }) => id !== "naive")
+            .map(({ id, label }) => ({ label, tests: finalRow.measurements[id].tests }))
+            .sort((left, right) => left.tests - right.tests)
+        : [],
+    [finalRow],
+  );
+  const naiveTests = finalRow?.measurements.naive.tests ?? 0;
+  const slowest = others.at(-1);
 
   return (
     <div className="space-y-8">
@@ -159,9 +162,8 @@ export function AnalysisMode() {
           <div className="max-w-3xl">
             <h2 className="text-lg font-semibold">More objects, more tests</h2>
             <p className="mt-3 leading-7 text-muted-foreground">
-              Each point is computed by the real Rust/WASM implementation. World volume grows with
-              object count so average density stays roughly constant; this isolates algorithm
-              scaling better than squeezing more objects into the same box.
+              Your browser runs the Rust code for each point. The space grows with the number of
+              boxes, so they never get more crowded and only the algorithm makes the difference.
             </p>
           </div>
           <label className="text-xs font-semibold text-muted-foreground">
@@ -177,6 +179,16 @@ export function AnalysisMode() {
           </label>
         </div>
 
+        <p aria-live="polite" className="mt-5 min-h-14 max-w-3xl leading-7">
+          {progress === COUNTS.length && finalRow && slowest ? (
+            <>
+              <strong className="font-semibold">With {count(finalRow.objects)} boxes:</strong>{" "}
+              {fewestTestsWords(others, naiveTests)} {slowest.label} saves the least of the other
+              five and still needs {times(naiveTests / slowest.tests)} times fewer than that.
+            </>
+          ) : null}
+        </p>
+
         <div className="mt-6 min-h-96">
           {rows.length > 0 ? (
             <BroadPhaseCharts
@@ -188,7 +200,7 @@ export function AnalysisMode() {
 
         {progress < COUNTS.length && !error && (
           <p className="mt-4 text-sm text-muted-foreground">
-            Measuring deterministic scene {progress + 1} of {COUNTS.length}…
+            Measuring scene {progress + 1} of {COUNTS.length}
           </p>
         )}
         {error && (
@@ -200,30 +212,28 @@ export function AnalysisMode() {
 
       <section className="overflow-hidden rounded-md border border-border bg-muted/30">
         <div className="border-b border-border px-5 py-4 sm:px-7">
-          <h2 className="text-lg font-semibold">Exact AABB tests</h2>
+          <h2 className="text-lg font-semibold">Box tests</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Lower is better. All algorithms must still return the same overlap pair set.
+            Fewer is better. All algorithms find the same overlaps.
           </p>
         </div>
-        <LabTable columns={RESULT_COLUMNS} rows={rows} rowKey="objects" minWidth="64rem" />
+        <LabTable
+          className="keep-first"
+          columns={RESULT_COLUMNS}
+          rows={rows}
+          rowKey="objects"
+          minWidth="64rem"
+        />
       </section>
 
-      <section className="grid gap-4 md:grid-cols-3">
+      <section className="grid gap-4 md:grid-cols-2">
         <AnalysisNote
-          title="Big-O is not the whole story"
-          copy="Uniform grids, octrees, sweeps, and BVH-style trees exploit different structure. Distribution, object size, temporal coherence, and tuning determine how much work survives before the exact overlap test."
+          title="Which one is best depends on the scene"
+          copy="Switch to Clustered above, or look at the named scenes below. Crowding, box sizes and the grid cell decide how many pairs are left to test."
         />
         <AnalysisNote
-          title="The oracle stays visible"
-          copy="Naive all-pairs is intentionally retained. Its quadratic curve gives every optimization a fixed correctness baseline and makes the amount of avoided work concrete."
-        />
-        <AnalysisNote
-          title="Current largest scene"
-          copy={
-            bestAtLargest && finalRow
-              ? `${bestAtLargest.algorithm.label} performs ${bestAtLargest.measurement.tests.toLocaleString()} exact tests at ${finalRow.objects.toLocaleString()} objects in this ${scenario} workload.`
-              : "Measurements are still running."
-          }
+          title="Why the naive method stays"
+          copy="It tests every pair, so it cannot miss one. The other five have to find exactly the same pairs, and its curve shows how much work they save."
         />
       </section>
     </div>

@@ -13,6 +13,20 @@
   .lab-table .mb-native-table__cell {
     line-height: 1.25rem;
   }
+
+  /* On a phone the first column stays, so that a number keeps its row. */
+  @media (width < 40rem) {
+    .keep-first :is(th, td):first-child {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: var(--card);
+      box-shadow: 1px 0 0 var(--border);
+    }
+    .keep-first th:first-child {
+      background: var(--muted);
+    }
+  }
 }
 
 /* Fills for shapes in the diagrams. */
