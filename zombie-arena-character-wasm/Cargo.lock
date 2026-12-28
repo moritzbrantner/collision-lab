@@ -116,7 +116,7 @@ dependencies = [
 [[package]]
 name = "three-d-animation"
 version = "0.1.0"
-source = "git+https://github.com/moritzbrantner/3d-lab?rev=7781efeb796a7783bc3a277bedb3cad2ccd77149#7781efeb796a7783bc3a277bedb3cad2ccd77149"
+source = "git+https://github.com/moritzbrantner/3d-lab?rev=90dd0f8614b1bd16afee29dc33cc8ea37d039b21#90dd0f8614b1bd16afee29dc33cc8ea37d039b21"
 dependencies = [
  "three-d-core",
 ]
@@ -124,7 +124,7 @@ dependencies = [
 [[package]]
 name = "three-d-core"
 version = "0.1.0"
-source = "git+https://github.com/moritzbrantner/3d-lab?rev=7781efeb796a7783bc3a277bedb3cad2ccd77149#7781efeb796a7783bc3a277bedb3cad2ccd77149"
+source = "git+https://github.com/moritzbrantner/3d-lab?rev=90dd0f8614b1bd16afee29dc33cc8ea37d039b21#90dd0f8614b1bd16afee29dc33cc8ea37d039b21"
 
 [[package]]
 name = "unicode-ident"
