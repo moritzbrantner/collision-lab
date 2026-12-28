@@ -52,17 +52,17 @@ dependencies = [
 [[package]]
 name = "bvh-kernels"
 version = "0.1.0"
-source = "git+https://github.com/moritzbrantner/rust-kernels?rev=0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859#0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859"
+source = "git+https://github.com/moritzbrantner/rust-kernels?rev=258c3e77f34598b7722a92010631798ca30da1dd#258c3e77f34598b7722a92010631798ca30da1dd"
 dependencies = [
- "spatial-kernels 0.1.0 (git+https://github.com/moritzbrantner/rust-kernels?rev=0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859)",
+ "spatial-kernels 0.1.0 (git+https://github.com/moritzbrantner/rust-kernels?rev=258c3e77f34598b7722a92010631798ca30da1dd)",
 ]
 
 [[package]]
 name = "bvh-trace-kernels"
 version = "0.1.0"
-source = "git+https://github.com/moritzbrantner/rust-kernels?rev=0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859#0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859"
+source = "git+https://github.com/moritzbrantner/rust-kernels?rev=258c3e77f34598b7722a92010631798ca30da1dd#258c3e77f34598b7722a92010631798ca30da1dd"
 dependencies = [
- "spatial-kernels 0.1.0 (git+https://github.com/moritzbrantner/rust-kernels?rev=0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859)",
+ "spatial-kernels 0.1.0 (git+https://github.com/moritzbrantner/rust-kernels?rev=258c3e77f34598b7722a92010631798ca30da1dd)",
 ]
 
 [[package]]
@@ -98,26 +98,26 @@ dependencies = [
 name = "collision-lab"
 version = "0.1.0"
 dependencies = [
- "bvh-kernels 0.1.0 (git+https://github.com/moritzbrantner/rust-kernels?rev=0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859)",
+ "bvh-kernels 0.1.0 (git+https://github.com/moritzbrantner/rust-kernels?rev=258c3e77f34598b7722a92010631798ca30da1dd)",
  "bvh-trace-kernels",
  "octree-kernels",
  "rapier3d",
- "spatial-kernels 0.1.0 (git+https://github.com/moritzbrantner/rust-kernels?rev=0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859)",
+ "spatial-kernels 0.1.0 (git+https://github.com/moritzbrantner/rust-kernels?rev=258c3e77f34598b7722a92010631798ca30da1dd)",
 ]
 
 [[package]]
 name = "collision-lab-wasm"
 version = "0.1.0"
 dependencies = [
- "bvh-kernels 0.1.0 (git+https://github.com/moritzbrantner/rust-kernels?rev=0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859)",
+ "bvh-kernels 0.1.0 (git+https://github.com/moritzbrantner/rust-kernels?rev=258c3e77f34598b7722a92010631798ca30da1dd)",
  "bvh-trace-kernels",
  "collision-lab",
- "geometry-kernels 0.1.0 (git+https://github.com/moritzbrantner/rust-kernels?rev=0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859)",
+ "geometry-kernels 0.1.0 (git+https://github.com/moritzbrantner/rust-kernels?rev=258c3e77f34598b7722a92010631798ca30da1dd)",
  "octree-kernels",
  "physics-engine",
  "proptest",
  "serde_json",
- "spatial-kernels 0.1.0 (git+https://github.com/moritzbrantner/rust-kernels?rev=0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859)",
+ "spatial-kernels 0.1.0 (git+https://github.com/moritzbrantner/rust-kernels?rev=258c3e77f34598b7722a92010631798ca30da1dd)",
  "wasm-bindgen",
 ]
 
@@ -180,9 +180,9 @@ dependencies = [
 [[package]]
 name = "geometry-kernels"
 version = "0.1.0"
-source = "git+https://github.com/moritzbrantner/rust-kernels?rev=0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859#0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859"
+source = "git+https://github.com/moritzbrantner/rust-kernels?rev=258c3e77f34598b7722a92010631798ca30da1dd#258c3e77f34598b7722a92010631798ca30da1dd"
 dependencies = [
- "spatial-kernels 0.1.0 (git+https://github.com/moritzbrantner/rust-kernels?rev=0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859)",
+ "spatial-kernels 0.1.0 (git+https://github.com/moritzbrantner/rust-kernels?rev=258c3e77f34598b7722a92010631798ca30da1dd)",
 ]
 
 [[package]]
@@ -411,9 +411,9 @@ dependencies = [
 [[package]]
 name = "octree-kernels"
 version = "0.1.0"
-source = "git+https://github.com/moritzbrantner/rust-kernels?rev=0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859#0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859"
+source = "git+https://github.com/moritzbrantner/rust-kernels?rev=258c3e77f34598b7722a92010631798ca30da1dd#258c3e77f34598b7722a92010631798ca30da1dd"
 dependencies = [
- "spatial-kernels 0.1.0 (git+https://github.com/moritzbrantner/rust-kernels?rev=0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859)",
+ "spatial-kernels 0.1.0 (git+https://github.com/moritzbrantner/rust-kernels?rev=258c3e77f34598b7722a92010631798ca30da1dd)",
 ]
 
 [[package]]
@@ -691,7 +691,7 @@ source = "git+https://github.com/moritzbrantner/rust-kernels?rev=0408461ba651081
 [[package]]
 name = "spatial-kernels"
 version = "0.1.0"
-source = "git+https://github.com/moritzbrantner/rust-kernels?rev=0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859#0efa82f5f16ebc1ea18b2b7e50dcc5b0b227c859"
+source = "git+https://github.com/moritzbrantner/rust-kernels?rev=258c3e77f34598b7722a92010631798ca30da1dd#258c3e77f34598b7722a92010631798ca30da1dd"
 
 [[package]]
 name = "stable_deref_trait"
