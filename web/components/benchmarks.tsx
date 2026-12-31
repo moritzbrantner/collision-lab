@@ -27,8 +27,9 @@ const perAlgorithm = <T,>(read: (algorithm: (typeof algorithms)[number]) => T) =
   Object.fromEntries(algorithms.map((entry) => [entry.id, read(entry)])) as Record<BroadPhase, T>;
 
 export function Benchmarks() {
+  // The exported page is the fallback. Nothing keeps a choice there, so it gets no way to take one.
   return (
-    <Suspense fallback={<BenchmarkView show={() => {}} />}>
+    <Suspense fallback={<BenchmarkView show={undefined} />}>
       <LinkedBenchmarks />
     </Suspense>
   );
@@ -41,7 +42,12 @@ function LinkedBenchmarks() {
   );
 }
 
-function BenchmarkView({ id, show }: { id?: string | null; show(id: string | undefined): void }) {
+function BenchmarkView(props: {
+  id?: string | null;
+  /** Undefined while nothing could keep a choice: the buttons are then disabled. */
+  show: ((id: string | undefined) => void) | undefined;
+}) {
+  const { id, show } = props;
   const workload = workloads.find((entry) => entry.id === id) ?? workloads[0]!;
   const charted = workload.columns.filter((column) => column.charted);
   return (
@@ -52,7 +58,8 @@ function BenchmarkView({ id, show }: { id?: string | null; show(id: string | und
             key={entry.id}
             variant={entry === workload ? "default" : "outline"}
             aria-pressed={entry === workload}
-            onClick={() => show(entry === workloads[0] ? undefined : entry.id)}
+            disabled={!show}
+            onClick={show && (() => show(entry === workloads[0] ? undefined : entry.id))}
           >
             {entry.label}
           </Button>
@@ -60,7 +67,7 @@ function BenchmarkView({ id, show }: { id?: string | null; show(id: string | und
       </div>
       <p className="max-w-3xl px-1 leading-7 text-muted-foreground">{workload.description}</p>
       <p className="max-w-3xl px-1 text-lg leading-7">{workload.result(workload.rows.at(-1)!)}</p>
-      <BenchmarkRun key={workload.id} workload={workload}>
+      <BenchmarkRun key={workload.id} workload={workload} ready={!!show}>
         <section className="rounded-md border border-border bg-card p-5" aria-label="Chart">
           {charted.length > 0 ? (
             <ChartLines
@@ -114,8 +121,12 @@ function BenchmarkView({ id, show }: { id?: string | null; show(id: string | und
 
 type TableRow = Row & { live?: Live };
 
-/** The button, the chart and the table, which shows the times of a run. */
-function BenchmarkRun({ workload, children }: { workload: Workload; children: ReactNode }) {
+/**
+ * The button, the chart and the table, which shows the times of a run.
+ * `ready` is false in the exported page, where a run could not show its times.
+ */
+function BenchmarkRun(props: { workload: Workload; ready: boolean; children: ReactNode }) {
+  const { workload, ready, children } = props;
   const [live, setLive] = useState<Live[]>([]);
   const [running, setRunning] = useState(false);
   const [problem, setProblem] = useState(false);
@@ -159,7 +170,7 @@ function BenchmarkRun({ workload, children }: { workload: Workload; children: Re
     <div className="grid grid-cols-1 gap-4">
       {workload.run ? (
         <div className="flex flex-wrap items-center gap-4">
-          <Button disabled={running} onClick={run}>
+          <Button disabled={!ready || running} onClick={run}>
             Run in this browser
           </Button>
           <p role="status" className="text-sm">
