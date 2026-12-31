@@ -93,18 +93,21 @@ const RENDERER_LABELS: Record<RendererKind, string> = {
 
 export function RendererComparison() {
   return (
-    <Suspense fallback={<Comparison query={new URLSearchParams()} />}>
+    <Suspense fallback={<Comparison query={new URLSearchParams()} ready={false} />}>
       <LinkedComparison />
     </Suspense>
   );
 }
 
 function LinkedComparison() {
-  return <Comparison query={useSearchParams()} />;
+  return <Comparison query={useSearchParams()} ready />;
 }
 
-/** The address decides the renderer and the scene, so links, Back and the header agree with it. */
-function Comparison({ query }: { query: Pick<URLSearchParams, "get"> }) {
+/**
+ * The address decides the renderer and the scene, so links, Back and the header agree with it.
+ * `ready` is false in the exported page: React replaces it, so its buttons are disabled.
+ */
+function Comparison({ query, ready }: { query: Pick<URLSearchParams, "get">; ready: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState("Loading the Rust module");
   const [profile, setProfile] = useState<RendererProfileResult | null>(null);
@@ -319,6 +322,7 @@ function Comparison({ query }: { query: Pick<URLSearchParams, "get"> }) {
               <Button
                 size="sm"
                 key={kind}
+                disabled={!ready}
                 onClick={() => show(kind, objects)}
                 aria-pressed={rendererKind === kind}
                 variant={rendererKind === kind ? "default" : "outline"}
@@ -334,6 +338,7 @@ function Comparison({ query }: { query: Pick<URLSearchParams, "get"> }) {
             <Button
               size="sm"
               key={count}
+              disabled={!ready}
               onClick={() => show(rendererKind, count)}
               aria-pressed={objects === count}
               variant={objects === count ? "default" : "outline"}
@@ -369,7 +374,7 @@ function Comparison({ query }: { query: Pick<URLSearchParams, "get"> }) {
           size="sm"
           variant="outline"
           className="min-w-20"
-          disabled={failure || profileMode}
+          disabled={!ready || failure || profileMode}
           onClick={() => setPlaying((value) => !value)}
         >
           {playing || profileMode ? "Pause" : "Play"}

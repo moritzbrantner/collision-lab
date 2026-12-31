@@ -102,6 +102,31 @@ test("a finger can scroll past a view that turns", async ({ page }) => {
   }
 });
 
+const early = [
+  ["benchmarks/", "Moving boxes", "?workload=moving"],
+  ["renderers/", "100", "?renderer=three&objects=100"],
+] as const;
+for (const [address, name, query] of early) {
+  test(`a choice made before the scripts arrive is kept: ${name}`, async ({ page }) => {
+    // As on a slow connection, the page is only its HTML until its scripts are let through.
+    let deliver = () => {};
+    const late = new Promise<void>((resolve) => (deliver = resolve));
+    await page.route(/\.js$/, async (route) => {
+      await late;
+      await route.continue();
+    });
+    await page.goto(address, { waitUntil: "commit" });
+    const control = page.getByRole("main").getByRole("button", { name, exact: true });
+    // The visitor chooses at once. The control may make them wait for the scripts, but not forget.
+    const chosen = control.click();
+    await Promise.race([chosen, expect(control).toBeDisabled()]);
+    deliver();
+    await chosen;
+    await expect(page).toHaveURL((url) => url.search === query);
+    await expect(control).toHaveAttribute("aria-pressed", "true");
+  });
+}
+
 test("the lessons can be walked through in order", async ({ page }) => {
   await page.goto("explain/#capsules");
   const main = page.getByRole("main");
