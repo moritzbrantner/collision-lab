@@ -19,8 +19,8 @@
     "preview": "bun scripts/preview.ts"
   },
   "dependencies": {
-    "@moritzbrantner/charts": "github:moritzbrantner/charts#1b73999eee48917f7f5ce2bbd73a1197bed6603a",
-    "@moritzbrantner/tables": "github:moritzbrantner/tables#5d008a589514f4a0e5869ed8c8aa93edcc9f9aa4",
+    "@moritzbrantner/charts": "github:moritzbrantner/charts#835665824abd5c03769cdccaac67a24037b156fa",
+    "@moritzbrantner/tables": "github:moritzbrantner/tables#be180cf6bc7ca6d0b0ab299a5433fd10835e3c2e",
     "@moritzbrantner/ui": "github:moritzbrantner/ui#5552239f1ee426f9ab40bb9e810a05c4bda43c3a",
     "next": "16.5.3",
     "react": "19.3.1",
